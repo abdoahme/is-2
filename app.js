@@ -384,6 +384,7 @@
       if (roleResult.error) throw roleResult.error;
       role = roleResult.data;
       if (role === "admin") {
+        configureNavigationForRole("admin");
         await loadAdminState();
         await loadFinancialOperations();
         await loadRequests();
@@ -396,6 +397,17 @@
         currentView = "overview";
         render();
         await initAdminNotifications();
+      } else if (role === "employee_manager") {
+        configureNavigationForRole("employee_manager");
+        await loadRequests();
+        await loadStaff();
+        $("bootScreen").hidden = true;
+        $("employeeShell").hidden = true;
+        $("appShell").hidden = false;
+        $("roleBadge").textContent = "مدير الموظفين";
+        $("userLine").textContent = session.user.email || "";
+        currentView = "staff";
+        render();
       } else if (role === "user") {
         $("bootScreen").hidden = true;
         $("appShell").hidden = true;
@@ -878,6 +890,16 @@
     const movementNet=movements.reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
     const balance=latest?amount(latest.counted_cash)+movementNet:(financialTransactions||[]).filter(tx=>tx.payment_method==="cash").reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
     return {balance,latestDate:latest?latest.reconciliation_date:"",hasReconciliation:Boolean(latest)};
+  }
+
+  function configureNavigationForRole(activeRole) {
+    const managerViews = ["staff","requests"];
+    document.querySelectorAll(".nav-btn[data-view]").forEach(button => {
+      button.hidden = activeRole === "employee_manager" && !managerViews.includes(button.dataset.view);
+    });
+    document.querySelectorAll(".nav-group").forEach(group => {
+      group.hidden = !group.querySelector(".nav-btn[data-view]:not([hidden])");
+    });
   }
 
   async function loadStaff() {
@@ -2009,9 +2031,9 @@
     const active=staffRows.filter(item=>item.role==="user").length;
     const suspended=staffRows.filter(item=>item.role==="suspended").length;
     const cards=staffRows.map(item=>{
-      const roleLabel=item.role==="admin"?"مدير النظام":(item.role==="suspended"?"موقوف":(item.role==="user"?"موظف نشط":"غير مضاف"));
-      const roleClass=item.role==="admin"?"gold":(item.role==="user"?"ok":"warn");
-      const canManage=item.role!=="admin";
+      const roleLabel=item.role==="admin"?"مدير النظام":(item.role==="employee_manager"?"مدير الموظفين":(item.role==="suspended"?"موقوف":(item.role==="user"?"موظف نشط":"غير مضاف")));
+      const roleClass=item.role==="admin"||item.role==="employee_manager"?"gold":(item.role==="user"?"ok":"warn");
+      const canManage=item.role!=="admin"&&item.role!=="employee_manager";
       const action=item.role==="user"
         ? '<button class="btn btn-danger btn-small" data-action="toggle-staff-access" data-id="'+esc(item.user_id)+'" data-status="suspended">إيقاف الوصول</button>'
         : (canManage?'<button class="btn btn-primary btn-small" data-action="toggle-staff-access" data-id="'+esc(item.user_id)+'" data-status="user">تفعيل الوصول</button>':badge("صلاحية محمية","gold"));
@@ -2178,7 +2200,8 @@
   }
 
   function render() {
-    if (role !== "admin") return;
+    if (role !== "admin" && role !== "employee_manager") return;
+    if (role === "employee_manager" && !["staff","requests"].includes(currentView)) currentView = "staff";
     const host = $("mainContent");
     if (currentView === "overview") host.innerHTML = renderOverview();
     else if (currentView === "cars") host.innerHTML = renderCarsManagement();
@@ -2616,6 +2639,20 @@
     render();
   }
 
+  async function recordEmployeeRequestForManager(id) {
+    const request=requests.find(item=>String(item.id)===String(id));
+    if(!request||request.status!=="pending")return;
+    if(!confirm("اعتماد طلب الموظف وإضافته إلى مصروفات المعرض؟"))return;
+    try{
+      const result=await db.rpc("employee_manager_record_expense_request",{target_request_id:id});
+      if(result.error)throw result.error;
+      await loadRequests();
+      await loadStaff();
+      render();
+      toast("تم اعتماد طلب الموظف وإضافته للمصروفات.", "success");
+    }catch(error){toast("تعذر اعتماد الطلب: "+(error.message||"خطأ غير معروف"),"error");}
+  }
+
   async function deleteRequest(id) {
     if (!confirm("هل تريد رفض الطلب وحذفه نهائياً؟")) return;
     const result = await db.from("expense_submissions").delete().eq("id",id);
@@ -2887,16 +2924,19 @@
     }
     else if(action==="edit")openEditor(btn.dataset.collection,btn.dataset.id);
     else if(action==="delete")await deleteItem(btn.dataset.collection,btn.dataset.id);
-    else if(action==="record-request")await recordRequest(btn.dataset.id);
+    else if(action==="record-request"){
+      if(role==="employee_manager")await recordEmployeeRequestForManager(btn.dataset.id);
+      else await recordRequest(btn.dataset.id);
+    }
     else if(action==="delete-request")await deleteRequest(btn.dataset.id);
     else if(action==="refresh-requests"){await loadRequests();render();toast("تم تحديث قائمة الطلبات.","success");}
     else if(action==="refresh-staff"){try{await loadStaff();render();toast("تم تحديث قائمة الموظفين.","success");}catch(error){toast("تعذر تحميل الموظفين: "+error.message,"error");}}
     else if(action==="send-ai-message")await sendAiMessage();
     else if(action==="toggle-staff-access"){
-      if(role!=="admin")return;
+      if(role!=="admin" && role!=="employee_manager")return;
       const target=staffRows.find(item=>String(item.user_id)===String(btn.dataset.id));
       const nextStatus=btn.dataset.status;
-      if(!target||target.role==="admin"||!["user","suspended"].includes(nextStatus))return;
+      if(!target||target.role==="admin"||target.role==="employee_manager"||!["user","suspended"].includes(nextStatus))return;
       const actionText=nextStatus==="suspended"?"إيقاف دخول هذا الموظف":"إعادة تفعيل دخول هذا الموظف";
       if(!confirm(actionText+"؟ لن يتم حذف أي بيانات أو طلبات سابقة."))return;
       try{
@@ -2914,7 +2954,7 @@
     else if(action==="customer-back"){selectedCustomer="";render();}
     else if(action==="save-reconciliation")await saveCashReconciliation();
     else if(action==="go-view"){
-      if(role!=="admin")return;
+      if(role!=="admin" && !(role==="employee_manager" && ["staff","requests"].includes(btn.dataset.view)))return;
       currentView=btn.dataset.view||"overview";
       $("globalSearch").value="";
       render();
