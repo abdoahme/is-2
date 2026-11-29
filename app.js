@@ -3049,7 +3049,17 @@
     session=null;role=null;recordId=null;state=emptyState();requests=[];showLogin();
   }
 
-  function normalizeEgyptPhone(value){\n    let digits=String(value||"").replace(/[^0-9+]/g,"");\n    if(digits.startsWith("00"))digits="+"+digits.slice(2);\n    if(digits.startsWith("01")&&digits.length===11)digits="+2"+digits;\n    else if(digits.startsWith("201")&&digits.length===12)digits="+"+digits;\n    else if(digits.startsWith("+201")&&digits.length===13){}\n    else return null;\n    return /^\\+201[0125]\\d{8}$/.test(digits)?digits:null;\n  }\n\n  $("loginForm").addEventListener("submit", async (event)=>{
+  function normalizeEgyptPhone(value){
+    let digits=String(value||"").replace(/[^0-9+]/g,"");
+    if(digits.startsWith("00"))digits="+"+digits.slice(2);
+    if(digits.startsWith("01")&&digits.length===11)digits="+2"+digits;
+    else if(digits.startsWith("201")&&digits.length===12)digits="+"+digits;
+    else if(digits.startsWith("+201")&&digits.length===13){}
+    else return null;
+    return /^\+201[0125]\d{8}$/.test(digits)?digits:null;
+  }
+
+  $("loginForm").addEventListener("submit", async (event)=>{
     event.preventDefault();
     const button=$("loginForm").querySelector('button[type="submit"]');
     const errorBox=$("loginError");errorBox.textContent="";
