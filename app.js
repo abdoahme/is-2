@@ -334,6 +334,17 @@
     tables.forEach(table=>{channel=channel.on("postgres_changes",{event:"*",schema:"public",table},refresh);});
     hrRealtimeChannel=channel.subscribe();
   }
+  async function initEmployeeNotifications(){
+    if(role!=="user"||!session)return;
+    try{await loadNotificationRows();}catch(error){console.warn("employee notifications unavailable",error.message);}
+    if(notificationChannel)return;
+    notificationChannel=db.channel("is-motors-employee-notifications-"+session.user.id)
+      .on("postgres_changes",{event:"INSERT",schema:"public",table:"app_notifications",filter:"user_id=eq."+session.user.id},payload=>{
+        if(!payload.new)return;
+        notificationRows.unshift(payload.new);notificationRows=notificationRows.slice(0,40);
+        deliverPhoneNotification(payload.new);
+      }).subscribe();
+  }
   function initEmployeeRealtime(){
     if(role!=="user"||!session||employeeRealtimeChannel)return;
     const refresh=()=>{
@@ -499,6 +510,7 @@
         $("requestDate").value = today();
         renderEmployeePortal();
         initEmployeeRealtime();
+        await initEmployeeNotifications();
       } else {
         throw new Error("هذا الحساب غير مضاف إلى صلاحيات النظام. تواصل مع مدير المعرض.");
       }
@@ -3226,6 +3238,7 @@
   });
 
   $("logoutBtn").addEventListener("click",logout);
+  $("employeeNotificationsEnableBtn").addEventListener("click",()=>enablePhonePush());
   $("notificationsBtn").addEventListener("click",()=>{
     notificationPanelOpen=!notificationPanelOpen;
     renderNotificationPanel();
