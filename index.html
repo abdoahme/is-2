@@ -96,6 +96,7 @@
             <button class="nav-btn" data-view="staff"><span class="nav-symbol" aria-hidden="true">♙</span><span>الموظفون والصلاحيات</span></button>
             <button class="nav-btn" data-view="attendance" hidden><span class="nav-symbol" aria-hidden="true">◷</span><span>الحضور والانصراف</span></button>
             <button class="nav-btn" data-view="employeeCustomers" hidden><span class="nav-symbol" aria-hidden="true">♙</span><span>ملفات العملاء</span></button>
+            <button class="nav-btn" data-view="hr" hidden><span class="nav-symbol" aria-hidden="true">✦</span><span>إدارة الموارد البشرية</span></button>
             <button class="nav-btn" data-view="audit"><span class="nav-symbol" aria-hidden="true">⌕</span><span>سجل المراجعة</span></button>
             <button class="nav-btn" data-view="backups"><span class="nav-symbol" aria-hidden="true">▤</span><span>النسخ الاحتياطي</span></button>
           </div>
@@ -163,6 +164,7 @@
         <button class="btn btn-primary btn-wide" type="submit">إرسال الطلب للإدارة</button>
         <p id="requestFeedback" class="form-feedback" role="status"></p>
       </form>
+      <section class="section-gap"><h2>طلب إجازة</h2><p class="muted">أرسل طلبك إلى مدير الموارد البشرية لمراجعته.</p><form id="leaveRequestForm" class="form-stack"><label>نوع الإجازة<select name="leave_type" required><option value="annual">سنوية</option><option value="sick">مرضية</option><option value="emergency">عارضة</option><option value="unpaid">بدون أجر</option><option value="other">أخرى</option></select></label><div class="form-grid two"><label>من تاريخ<input type="date" name="start_date" required></label><label>إلى تاريخ<input type="date" name="end_date" required></label></div><label>السبب / التفاصيل<textarea name="reason" maxlength="1000" rows="3"></textarea></label><button class="btn btn-primary btn-wide" type="submit">إرسال طلب الإجازة</button><p id="leaveRequestFeedback" class="form-feedback" role="status"></p></form></section>
     </section>
     <footer class="app-footer"><span>IS Motors</span><span>طلبات الموظفين — صلاحية محدودة</span></footer>
   </main>
