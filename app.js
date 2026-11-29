@@ -213,6 +213,7 @@
   let hrProfiles = [];
   let hrLeaveRequests = [];
   let hrAttendanceRows = [];
+  let hrSalarySettings = [];
   let aiConversation = [];
   let financialTransactions = [];
   let cashReconciliations = [];
@@ -419,10 +420,12 @@
         currentView = "staff";
         render();
       } else if (role === "user") {
+        await loadEmployeeAttendance();
         $("bootScreen").hidden = true;
         $("appShell").hidden = true;
         $("employeeShell").hidden = false;
         $("requestDate").value = today();
+        renderEmployeePortal();
       } else {
         throw new Error("هذا الحساب غير مضاف إلى صلاحيات النظام. تواصل مع مدير المعرض.");
       }
@@ -2049,6 +2052,26 @@
     if(result.error)throw result.error;
     employeeAttendanceRows=result.data||[];
   }
+  function cairoToday(){
+    return new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  }
+  function renderEmployeePortal(){
+    const todayDate=cairoToday();
+    const row=employeeAttendanceRows.find(item=>item.attendance_date===todayDate);
+    const gate=$("employeeAttendanceGate");
+    const work=$("employeeWorkArea");
+    if(!gate||!work)return;
+    work.hidden=!row;
+    const time=row&&row.clock_in_at?new Date(row.clock_in_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"";
+    gate.innerHTML='<section class="panel"><div class="data-card-head"><div><p class="eyebrow">الحضور اليومي</p><h2>'+todayDate+'</h2><p class="muted">يجب تسجيل الحضور من شبكة المعرض المعتمدة قبل استخدام بوابة الموظف.</p></div>'+badge(row?(row.clock_out_at?"تم تسجيل الحضور والانصراف":"تم تسجيل الحضور"):"بانتظار تسجيل الحضور",row?"ok":"gold")+'</div>'+(row?'<p class="form-feedback">وقت تسجيل الحضور: <strong>'+esc(time)+'</strong></p>'+(row.clock_out_at?'<p class="muted">تم تسجيل الانصراف لهذا اليوم.</p>':'<button class="btn btn-outline" data-action="employee-clock-out">تسجيل الانصراف</button>'):'<p class="panel-note">لن تظهر طلبات المصروفات والإجازات قبل نجاح التحقق من شبكة المعرض وتسجيل الحضور.</p><button class="btn btn-primary btn-wide" data-action="employee-clock-in">تسجيل الحضور الآن</button>')+'</section>';
+  }
+  async function employeeNetworkClock(action){
+    const result=await db.functions.invoke("employee-attendance",{body:{action:action==="in"?"clock_in":"clock_out"}});
+    if(result.error)throw new Error(result.data&&result.data.error||result.error.message||"تعذر تسجيل الحضور.");
+    await loadEmployeeAttendance();
+    renderEmployeePortal();
+    toast(action==="in"?"تم تسجيل الحضور بنجاح من شبكة المعرض.":"تم تسجيل الانصراف بوقت الخادم.","success");
+  }
   async function loadEmployeeCustomers() {
     const result=await db.from("employee_customer_records").select("id,full_name,phone,id_image_path,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false});
     if(result.error)throw result.error;
@@ -2100,13 +2123,14 @@
   }
   async function loadHrData() {
     if(!isDesignatedEmployeeAccount()||role!=="employee_manager")throw new Error("غير مصرح بإدارة الموارد البشرية.");
-    const [profiles,leaves,attendance]=await Promise.all([
+    const [profiles,leaves,attendance,salaries]=await Promise.all([
       db.from("hr_employee_profiles").select("*").order("full_name"),
       db.from("hr_leave_requests").select("*").order("created_at",{ascending:false}).limit(200),
-      db.from("employee_attendance").select("id,user_id,attendance_date,clock_in_at,clock_out_at").order("attendance_date",{ascending:false}).limit(500)
+      db.from("employee_attendance").select("id,user_id,attendance_date,clock_in_at,clock_out_at").order("attendance_date",{ascending:false}).limit(500),
+      db.from("hr_salary_settings").select("*").order("employee_name")
     ]);
-    for(const result of [profiles,leaves,attendance])if(result.error)throw result.error;
-    hrProfiles=profiles.data||[];hrLeaveRequests=leaves.data||[];hrAttendanceRows=attendance.data||[];
+    for(const result of [profiles,leaves,attendance,salaries])if(result.error)throw result.error;
+    hrProfiles=profiles.data||[];hrLeaveRequests=leaves.data||[];hrAttendanceRows=attendance.data||[];hrSalarySettings=salaries.data||[];
   }
   function renderHrPage(){
     const people=staffRows.filter(x=>["user","suspended","employee_manager"].includes(x.role));
@@ -2122,12 +2146,28 @@
       return '<article class="data-card"><div class="data-card-head"><div><strong>'+esc(p.full_name)+'</strong><div class="data-card-sub">'+esc(p.job_title||"بدون مسمى وظيفي")+' · '+esc(p.department||"بدون قسم")+'</div></div>'+badge(p.employment_status==="active"?"على رأس العمل":(p.employment_status==="on_leave"?"إجازة":"غير نشط"),p.employment_status==="active"?"ok":"warn")+'</div><div class="data-card-grid"><div class="data-cell"><span>حساب الدخول</span><strong>'+esc(user&&user.email||"—")+'</strong></div><div class="data-cell"><span>الهاتف</span><strong dir="ltr">'+esc(p.phone||"—")+'</strong></div><div class="data-cell"><span>تاريخ التعيين</span><strong>'+dateText(p.hire_date)+'</strong></div></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit-hr-profile" data-id="'+esc(p.user_id)+'">تعديل الملف</button></div></article>';
     }).join("");
     const leaveCards=hrLeaveRequests.map(r=>'<article class="data-card"><div class="data-card-head"><div><strong>'+esc(nameFor(r.user_id))+'</strong><div class="data-card-sub">'+({annual:"سنوية",sick:"مرضية",emergency:"عارضة",unpaid:"بدون أجر",other:"أخرى"}[r.leave_type]||r.leave_type)+' · '+dateText(r.start_date)+' إلى '+dateText(r.end_date)+'</div></div>'+badge(r.status==="pending"?"بانتظار المراجعة":(r.status==="approved"?"مقبولة":"مرفوضة"),r.status==="approved"?"ok":(r.status==="rejected"?"warn":"gold"))+'</div><p>'+esc(r.reason||"لا توجد تفاصيل")+'</p>'+(r.status==="pending"?'<div class="card-actions"><button class="btn btn-primary btn-small" data-action="review-hr-leave" data-id="'+esc(r.id)+'" data-status="approved">اعتماد</button><button class="btn btn-danger btn-small" data-action="review-hr-leave" data-id="'+esc(r.id)+'" data-status="rejected">رفض</button></div>':(r.manager_note?'<p class="muted">ملاحظة الإدارة: '+esc(r.manager_note)+'</p>':""))+'</article>').join("");
+    const salaryCards=hrSalarySettings.map(s=>'<div class="summary-line"><span>'+esc(s.employee_name)+'</span><strong>'+money(s.monthly_salary)+' شهريًا</strong></div>').join("");
+    const lateSuggestions=hrAttendanceRows.slice(0,120).map(r=>{
+      const profile=profileMap.get(String(r.user_id));
+      const employeeName=profile&&profile.full_name||"";
+      const salary=hrSalarySettings.find(x=>String(x.employee_name).trim()===String(employeeName).trim());
+      let lateMinutes=0;
+      if(r.clock_in_at){
+        const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(r.clock_in_at));
+        const values=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+        lateMinutes=Math.max(0,(Number(values.hour)*60+Number(values.minute))-735);
+      }
+      const proposed=salary?lateMinutes*(Number(salary.monthly_salary)/30/8/60):0;
+      return '<div class="summary-line"><span>'+esc(nameFor(r.user_id))+' · '+dateText(r.attendance_date)+' · تأخير '+lateMinutes+' دقيقة'+(salary?'':' · الراتب غير مربوط بملف الموظف')+'</span><strong>'+(salary?money(proposed):"—")+'</strong></div>';
+    }).join("");
     const attendance=hrAttendanceRows.slice(0,120).map(r=>'<div class="summary-line"><span>'+esc(nameFor(r.user_id))+' · '+dateText(r.attendance_date)+'</span><strong>'+(r.clock_in_at?new Date(r.clock_in_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"—")+' / '+(r.clock_out_at?new Date(r.clock_out_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"لم ينصرف")+'</strong></div>').join("");
     return heading("إدارة الموارد البشرية","ملفات الموظفين والإجازات ومتابعة الحضور في مساحة إدارية مخصصة.",'<button class="btn btn-outline btn-small" data-action="refresh-hr">تحديث البيانات</button>')+
       '<div class="kpi-grid">'+kpi("ملفات الموظفين",hrProfiles.length,"ملفات الموارد البشرية","blue")+kpi("موظفون على رأس العمل",active,"حالة نشطة","green")+kpi("طلبات إجازة معلقة",pending,"تحتاج قرارًا",pending?"red":"")+kpi("حضور اليوم",presentToday,"موظفون سجلوا حضورهم","gold")+'</div>'+
       '<section class="panel section-gap"><div class="section-title-row"><div><h3>إضافة / تحديث ملف موظف</h3><p class="panel-note">اربط الملف بحساب دخول موجود. لا يتم إنشاء حسابات أو تغيير كلمات المرور من هنا.</p></div></div><form id="hrProfileForm" class="form-grid two"><label>حساب الموظف<select name="user_id" required><option value="">اختر الحساب</option>'+options+'</select></label><label>الاسم الكامل<input name="full_name" required minlength="2" maxlength="160"></label><label>رقم الهاتف<input name="phone" maxlength="30" dir="ltr"></label><label>القسم<input name="department" maxlength="100" placeholder="المبيعات / الحسابات / الإدارة"></label><label>المسمى الوظيفي<input name="job_title" maxlength="100"></label><label>تاريخ التعيين<input name="hire_date" type="date"></label><label>الحالة<select name="employment_status"><option value="active">على رأس العمل</option><option value="on_leave">إجازة</option><option value="inactive">غير نشط</option></select></label><label class="full-field">ملاحظات<textarea name="notes" maxlength="2000" rows="2"></textarea></label><div class="form-actions"><button class="btn btn-primary" type="submit">حفظ ملف الموظف</button><button class="btn btn-ghost" type="reset">تفريغ الحقول</button></div></form></section>'+
       '<section class="section-gap"><div class="section-title-row"><h3>دليل الموظفين ('+hrProfiles.length+')</h3></div>'+(profiles?'<div class="data-list">'+profiles+'</div>':empty("لا توجد ملفات موظفين بعد."))+'</section>'+
       '<section class="panel section-gap"><div class="section-title-row"><div><h3>طلبات الإجازات</h3><p class="panel-note">تُحفظ الطلبات بانتظار مراجعة مدير الموارد البشرية.</p></div></div>'+(leaveCards?'<div class="data-list">'+leaveCards+'</div>':empty("لا توجد طلبات إجازة."))+'</section>'+
+      '<section class="panel section-gap"><h3>الرواتب الشهرية</h3><p class="panel-note">الرواتب المسجلة حسب الأسماء التي زودت بها الإدارة. اربط كل اسم بحساب الموظف من ملف الموظف بالاسم نفسه.</p><div class="summary-list">'+(salaryCards||'<p class="muted">لا توجد رواتب مسجلة.</p>')+'</div></section>'+
+      '<section class="panel section-gap"><h3>مقترحات خصم التأخير — غير مطبقة</h3><p class="panel-note">موعد الحضور 12:00 ظهرًا، وفترة السماح 15 دقيقة. بعد 12:15 يُحسب الخصم المقترح على أساس الراتب الشهري ÷ 30 ÷ 8 ÷ 60. لا يُخصم أي مبلغ تلقائيًا.</p><div class="summary-list">'+(lateSuggestions||'<p class="muted">لا توجد سجلات حضور لحساب التأخير.</p>')+'</div></section>'+
       '<section class="panel section-gap"><h3>سجل الحضور للفريق</h3><p class="panel-note">آخر 120 حركة حضور محملة من قاعدة البيانات.</p><div class="summary-list">'+(attendance||'<p class="muted">لا توجد حركات حضور مسجلة.</p>')+'</div></section>';
   }
   async function saveHrProfile(form){
@@ -2970,6 +3010,17 @@
 
   document.querySelectorAll(".language-select").forEach(select=>select.addEventListener("change",()=>setLanguage(select.value)));
   $("employeeLogoutBtn").addEventListener("click",logout);
+  $("employeeShell").addEventListener("click",async(event)=>{
+    const btn=event.target.closest("[data-action]");
+    if(!btn)return;
+    const action=btn.dataset.action;
+    if(action==="employee-clock-in"||action==="employee-clock-out"){
+      btn.disabled=true;
+      try{await employeeNetworkClock(action==="employee-clock-in"?"in":"out");}
+      catch(error){toast(error.message||"تعذر تسجيل الحضور.","error");}
+      finally{btn.disabled=false;}
+    }
+  });
   $("editorFields").addEventListener("change",event=>{if(event.target.name==="category")updateConditionalEditorFields();if(["salePrice","saleInitialPayment","status"].includes(event.target.name))updateCarSalePreview();});
   $("editorFields").addEventListener("click",event=>{
     const add=event.target.closest("[data-add-partner-row]");
