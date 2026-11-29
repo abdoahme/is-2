@@ -3187,6 +3187,9 @@
     const result = await db.auth.signOut();
     if (result.error) toast("تعذر تسجيل الخروج: "+result.error.message,"error");
     if(notificationChannel){db.removeChannel(notificationChannel);notificationChannel=null;}
+    if(hrRealtimeChannel){db.removeChannel(hrRealtimeChannel);hrRealtimeChannel=null;}
+    if(employeeRealtimeChannel){db.removeChannel(employeeRealtimeChannel);employeeRealtimeChannel=null;}
+    clearTimeout(hrRealtimeRefreshTimer);clearTimeout(employeeRealtimeRefreshTimer);
     notificationRows=[];notificationPanelOpen=false;
     session=null;role=null;recordId=null;state=emptyState();requests=[];showLogin();
   }
