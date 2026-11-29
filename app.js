@@ -278,6 +278,11 @@
     panel.hidden=!notificationPanelOpen;
     translateDOM(panel);
   }
+  function renderRealtimeSafe(){
+    const active=document.activeElement;
+    if(active&&["INPUT","TEXTAREA","SELECT"].includes(active.tagName))return;
+    render();
+  }
   function initCoreRealtime(){
     if(role!=="admin"||!session||coreRealtimeChannel)return;
     const owner=session.user.id;
@@ -305,7 +310,7 @@
           backupEntries=backups.data||[];
           requests=submissions.data||[];
           if(!saving)setSync("متصل","");
-          render();
+          renderRealtimeSafe();
         }catch(error){console.warn("cross-device realtime refresh failed",error.message);setSync("تعذر تحديث البيانات","offline");}
       },400);
     };
@@ -366,7 +371,7 @@
     const refresh=()=>{
       clearTimeout(hrRealtimeRefreshTimer);
       hrRealtimeRefreshTimer=setTimeout(async()=>{
-        try{await Promise.all([loadHrData(),loadRequests()]);render();}catch(error){console.warn("HR realtime refresh failed",error.message);}
+        try{await Promise.all([loadHrData(),loadRequests()]);renderRealtimeSafe();}catch(error){console.warn("HR realtime refresh failed",error.message);}
       },350);
     };
     const tables=["hr_employee_profiles","hr_leave_requests","employee_attendance","hr_salary_settings","hr_payroll_closures","hr_employee_documents","hr_payroll_entries","hr_tasks","hr_performance_reviews","hr_advance_requests","expense_submissions"];
