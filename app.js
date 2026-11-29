@@ -279,7 +279,7 @@
   function deliverPhoneNotification(row) {
     if(!row||!session)return;
     if(window.ISMotorsNative&&typeof window.ISMotorsNative.notify==="function"){
-      try{window.ISMotorsNative.notify(String(row.title||"تنبيه IS Motors"),String(row.body||""),String(row.id||""));}catch(error){console.warn("native notification unavailable",error);}
+      try{window.ISMotorsNative.showNotification(String(row.title||"تنبيه IS Motors"),String(row.body||""),String(row.id||""));}catch(error){console.warn("native notification unavailable",error);}
     }
     pushApi("deliver",{notificationId:row.id}).catch(error=>console.warn("web push delivery unavailable",error.message));
   }
@@ -3336,7 +3336,7 @@
         const month=form.elements.period_month.value;
         const reason=form.elements.reason.value.trim();
         if(!Number.isFinite(amount)||amount<=0||amount>1000000)throw new Error("أدخل مبلغ سلفة صحيحًا.");
-        if(!/^\\d{4}-\\d{2}$/.test(month))throw new Error("اختر شهر السلفة.");
+        if(!/^\d{4}-\d{2}$/.test(month))throw new Error("اختر شهر السلفة.");
         if(reason.length<3)throw new Error("اكتب سبب طلب السلفة.");
         const result=await db.from("hr_advance_requests").insert({user_id:session.user.id,amount,period_month:month+"-01",reason,status:"pending"});
         if(result.error)throw result.error;
