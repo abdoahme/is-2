@@ -208,7 +208,8 @@
   let recordId = null;
   let requests = [];
   let staffRows = [];
-  let employeeAttendanceRows = [];\n  let employeeCustomerRows = [];
+  let employeeAttendanceRows = [];
+  let employeeCustomerRows = [];
   let aiConversation = [];
   let financialTransactions = [];
   let cashReconciliations = [];
