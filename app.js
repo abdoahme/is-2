@@ -554,6 +554,7 @@
         $("appShell").hidden = true;
         $("employeeShell").hidden = false;
         $("requestDate").value = today();
+        $("advanceRequestForm").elements.period_month.value = cairoMonthKey();
         renderEmployeePortal();
         initEmployeeRealtime();
         await initEmployeeNotifications();
