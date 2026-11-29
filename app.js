@@ -401,7 +401,7 @@
         $("employeeShell").hidden = true;
         $("appShell").hidden = false;
         $("roleBadge").textContent = "مدير النظام";
-        $("userLine").textContent = session.user.email || "";
+        $("userLine").textContent = session.user.email || session.user.phone || "";
         currentView = "overview";
         render();
         await initAdminNotifications();
@@ -409,7 +409,7 @@
         configureNavigationForRole("employee_manager");
         await loadRequests();
         await loadStaff();
-        if (String(session.user.email||"").toLowerCase() === "an01028111@gmail.com") {
+        if (role === "employee_manager") {
           await loadEmployeeAttendance();
           await loadEmployeeCustomers();
           await loadHrData();
@@ -909,10 +909,10 @@
 
   function configureNavigationForRole(activeRole) {
     const managerViews = ["staff","requests"];
-    if (activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "an01028111@gmail.com") managerViews.push("attendance","employeeCustomers","hr");
+    if (activeRole === "employee_manager") managerViews.push("attendance","employeeCustomers","hr");
     document.querySelectorAll(".nav-btn[data-view]").forEach(button => {
       const designatedOnly = ["attendance","employeeCustomers","hr"].includes(button.dataset.view);
-      const isDesignated = activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "an01028111@gmail.com";
+      const isDesignated = activeRole === "employee_manager";
       button.hidden = designatedOnly ? !isDesignated : (activeRole === "employee_manager" && !managerViews.includes(button.dataset.view));
     });
     document.querySelectorAll(".nav-group").forEach(group => {
@@ -2047,7 +2047,7 @@
 
 
   function isDesignatedEmployeeAccount() {
-    return Boolean(session && session.user && String(session.user.email||"").toLowerCase()==="an01028111@gmail.com");
+    return Boolean(session && session.user && role==="employee_manager");
   }
   async function loadEmployeeAttendance() {
     const result=await db.from("employee_attendance").select("id,attendance_date,clock_in_at,clock_out_at").eq("user_id",session.user.id).order("attendance_date",{ascending:false}).limit(30);
