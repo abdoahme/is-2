@@ -2215,7 +2215,7 @@
     const attendance=hrAttendanceRows.slice(0,120).map(r=>'<div class="summary-line"><span>'+esc(nameFor(r.user_id))+' · '+dateText(r.attendance_date)+'</span><strong>'+(r.clock_in_at?new Date(r.clock_in_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"—")+' / '+(r.clock_out_at?new Date(r.clock_out_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"لم ينصرف")+'</strong></div>').join("");
     return heading("إدارة الموارد البشرية","ملفات الموظفين والإجازات ومتابعة الحضور في مساحة إدارية مخصصة.",'<button class="btn btn-outline btn-small" data-action="refresh-hr">تحديث البيانات</button>')+
       '<div class="kpi-grid">'+kpi("ملفات الموظفين",hrProfiles.length,"ملفات الموارد البشرية","blue")+kpi("موظفون على رأس العمل",active,"حالة نشطة","green")+kpi("طلبات إجازة معلقة",pending,"تحتاج قرارًا",pending?"red":"")+kpi("حضور اليوم",presentToday,"موظفون سجلوا حضورهم","gold")+'</div>'+
-      '<section class="panel section-gap"><div class="section-title-row"><div><h3>إنشاء حساب مستقل لموظف</h3><p class="panel-note">أدخل بريد الموظف الحقيقي؛ سيصله رابط دعوة لتعيين كلمة المرور. يُنشأ الحساب بصلاحية موظف عادية، وليس مديرًا.</p></div></div><form id="hrCreateEmployeeForm" class="form-grid two"><label>اسم الموظف<input name="full_name" required minlength="2" maxlength="160"></label><label>البريد الإلكتروني<input name="email" type="email" required maxlength="254" dir="ltr" placeholder="employee@example.com"></label><label>الراتب الشهري (جنيه)<input name="monthly_salary" type="number" min="0" step="0.01" value="5000" required dir="ltr"></label><div class="form-actions"><button class="btn btn-primary" type="submit">إنشاء الحساب وإرسال الدعوة</button></div></form></section>'+
+      '<section class="panel section-gap"><div class="section-title-row"><div><h3>إنشاء حساب مستقل لموظف</h3><p class="panel-note">أدخل رقم الهاتف المصري وكلمة المرور. يُنشأ الحساب بصلاحية موظف عادية، وليس مديرًا.</p></div></div><form id="hrCreateEmployeeForm" class="form-grid two"><label>اسم الموظف<input name="full_name" required minlength="2" maxlength="160"></label><label>رقم الهاتف المصري<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" dir="ltr" placeholder="012XXXXXXXX"></label><label>كلمة المرور<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label><label>الراتب الشهري (جنيه)<input name="monthly_salary" type="number" min="0" step="0.01" value="5000" required dir="ltr"></label><div class="form-actions"><button class="btn btn-primary" type="submit">إنشاء حساب الموظف</button></div></form></section>'+
       '<section class="panel section-gap"><div class="section-title-row"><div><h3>إضافة / تحديث ملف موظف</h3><p class="panel-note">اربط الملف بحساب دخول موجود أو حدّث بياناته وراتبه.</p></div></div><form id="hrProfileForm" class="form-grid two"><label>حساب الموظف<select name="user_id" required><option value="">اختر الحساب</option>'+options+'</select></label><label>الاسم الكامل<input name="full_name" required minlength="2" maxlength="160"></label><label>رقم الهاتف<input name="phone" maxlength="30" dir="ltr"></label><label>القسم<input name="department" maxlength="100" placeholder="المبيعات / الحسابات / الإدارة"></label><label>المسمى الوظيفي<input name="job_title" maxlength="100"></label><label>الراتب الشهري (جنيه)<input name="monthly_salary" type="number" min="0" step="0.01" dir="ltr"></label><label>تاريخ التعيين<input name="hire_date" type="date"></label><label>الحالة<select name="employment_status"><option value="active">على رأس العمل</option><option value="on_leave">إجازة</option><option value="inactive">غير نشط</option></select></label><label class="full-field">ملاحظات<textarea name="notes" maxlength="2000" rows="2"></textarea></label><div class="form-actions"><button class="btn btn-primary" type="submit">حفظ ملف الموظف</button><button class="btn btn-ghost" type="reset">تفريغ الحقول</button></div></form></section>'+
       '<section class="section-gap"><div class="section-title-row"><h3>دليل الموظفين ('+hrProfiles.length+')</h3></div>'+(profiles?'<div class="data-list">'+profiles+'</div>':empty("لا توجد ملفات موظفين بعد."))+'</section>'+
       '<section class="panel section-gap"><div class="section-title-row"><div><h3>طلبات الإجازات</h3><p class="panel-note">تُحفظ الطلبات بانتظار مراجعة مدير الموارد البشرية.</p></div></div>'+(leaveCards?'<div class="data-list">'+leaveCards+'</div>':empty("لا توجد طلبات إجازة."))+'</section>'+
@@ -2249,12 +2249,12 @@
   }
   async function createHrEmployee(form){
     if(!isDesignatedEmployeeAccount()||role!=="employee_manager")throw new Error("غير مصرح بإنشاء حسابات الموظفين.");
-    const payload={full_name:form.elements.full_name.value.trim(),email:form.elements.email.value.trim().toLowerCase(),monthly_salary:Number(form.elements.monthly_salary.value)};
-    if(payload.full_name.length<2||!payload.email||!Number.isFinite(payload.monthly_salary)||payload.monthly_salary<0)throw new Error("أكمل الاسم والبريد والراتب بصورة صحيحة.");
+    const payload={full_name:form.elements.full_name.value.trim(),phone:normalizeEgyptPhone(form.elements.phone.value.trim()),password:form.elements.password.value,monthly_salary:Number(form.elements.monthly_salary.value)};
+    if(payload.full_name.length<2||!payload.phone||payload.password.length<8||!Number.isFinite(payload.monthly_salary)||payload.monthly_salary<0)throw new Error("أكمل الاسم ورقم الهاتف المصري وكلمة مرور من 8 أحرف على الأقل والراتب بصورة صحيحة.");
     const result=await db.functions.invoke("hr-create-employee",{body:payload});
     if(result.error)throw new Error(result.data&&result.data.error||result.error.message||"تعذر إنشاء حساب الموظف.");
     await loadStaff();await loadHrData();render();
-    toast("تم إنشاء حساب الموظف وإرسال دعوة إلى بريده الإلكتروني.","success");
+    toast("تم إنشاء حساب الموظف برقم الهاتف وكلمة المرور وربطه بملف الموارد البشرية.","success");
   }
   async function closeHrEmployeeMonth(userId){
     if(!isDesignatedEmployeeAccount()||role!=="employee_manager")throw new Error("غير مصرح بتقفيل الرواتب.");
@@ -3049,14 +3049,28 @@
     session=null;role=null;recordId=null;state=emptyState();requests=[];showLogin();
   }
 
+  function normalizeEgyptPhone(value){
+    let digits=String(value||"").replace(/[^0-9+]/g,"");
+    if(digits.startsWith("00"))digits="+"+digits.slice(2);
+    if(digits.startsWith("01")&&digits.length===11)digits="+2"+digits;
+    else if(digits.startsWith("201")&&digits.length===12)digits="+"+digits;
+    else if(digits.startsWith("+201")&&digits.length===13){}
+    else return null;
+    return /^\+201[0125]\d{8}$/.test(digits)?digits:null;
+  }
+
   $("loginForm").addEventListener("submit", async (event)=>{
     event.preventDefault();
     const button=$("loginForm").querySelector('button[type="submit"]');
     const errorBox=$("loginError");errorBox.textContent="";
-    const email=$("loginEmail").value.trim();const password=$("loginPassword").value;
+    const identifier=$("loginEmail").value.trim();const password=$("loginPassword").value;
     button.disabled=true;button.textContent=translateText("جارٍ تسجيل الدخول...");
     try {
-      const result=await db.auth.signInWithPassword({email:email,password:password});
+      const isPhone=!identifier.includes("@");
+      const phone=isPhone?normalizeEgyptPhone(identifier):null;
+      if(isPhone&&!phone)throw new Error("أدخل رقم هاتف مصري صحيح أو بريدًا إلكترونيًا.");
+      const credentials=isPhone?{phone,password}:{email:identifier,password};
+      const result=await db.auth.signInWithPassword(credentials);
       if(result.error) throw result.error;
       await boot(result.data.session);
     } catch(error) {
