@@ -81,7 +81,7 @@
     capital:"رأس المال والخزينة", partners:"حركة الشركاء",
     cashbook:"دفتر الحركة والخزينة", inventory:"مخزون السيارات والأرباح",
     customers:"حسابات العملاء", reminders:"التنبيهات والاستحقاقات",
-    audit:"سجل المراجعة", backups:"النسخ الاحتياطي", management:"اقتراحات الإدارة", staff:"الموظفون والصلاحيات",
+    audit:"سجل المراجعة", backups:"النسخ الاحتياطي", management:"اقتراحات الإدارة", staff:"الموظفون والصلاحيات", attendance:"الحضور والانصراف", employeeCustomers:"ملفات العملاء",
     reports:"التقارير والتقفيل", monthlyClosing:"التقفيل الشهري",
     yearlyClosing:"التقفيل السنوي", requests:"طلبات الموظفين", settings:"الإعدادات والروابط"
   };
@@ -401,6 +401,10 @@
         configureNavigationForRole("employee_manager");
         await loadRequests();
         await loadStaff();
+        if (String(session.user.email||"").toLowerCase() === "aa01028111@gmail.com") {
+          await loadEmployeeAttendance();
+          await loadEmployeeCustomers();
+        }
         $("bootScreen").hidden = true;
         $("employeeShell").hidden = true;
         $("appShell").hidden = false;
@@ -894,6 +898,7 @@
 
   function configureNavigationForRole(activeRole) {
     const managerViews = ["staff","requests"];
+    if (activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "aa01028111@gmail.com") managerViews.push("attendance","employeeCustomers");
     document.querySelectorAll(".nav-btn[data-view]").forEach(button => {
       button.hidden = activeRole === "employee_manager" && !managerViews.includes(button.dataset.view);
     });
@@ -2944,6 +2949,15 @@
     $("globalSearch").value="";
     render();
   });
+  $("mainContent").addEventListener("submit",async(event)=>{
+    if(event.target && event.target.id==="employeeCustomerForm"){
+      event.preventDefault();
+      const submit=event.target.querySelector("button[type=submit]");
+      if(submit)submit.disabled=true;
+      try{await saveEmployeeCustomer(event.target);}catch(error){toast(error.message||"تعذر حفظ ملف العميل.","error");}
+      finally{if(submit)submit.disabled=false;}
+    }
+  });
   $("mainContent").addEventListener("change",(event)=>{
     if(event.target.id==="reportYear") { reportYear=event.target.value; if(reportYear==="ALL") reportMonth="ALL"; render(); }
     if(event.target.id==="reportMonth" && reportYear!=="ALL") { reportMonth=event.target.value; render(); }
@@ -2955,6 +2969,14 @@
     const btn=event.target.closest("[data-action]");
     if(!btn)return;
     const action=btn.dataset.action;
+    if(isDesignatedEmployeeAccount() && role==="employee_manager"){
+      try{
+        if(action==="clock-in"||action==="clock-out"){await employeeClock(action==="clock-in"?"in":"out");return;}
+        if(action==="refresh-attendance"){await loadEmployeeAttendance();render();return;}
+        if(action==="refresh-employee-customers"){await loadEmployeeCustomers();render();return;}
+        if(action==="delete-employee-customer"){await deleteEmployeeCustomer(btn.dataset.id);return;}
+      }catch(error){toast(error.message||"تعذر إكمال العملية.","error");return;}
+    }
     if(action==="add")openEditor(btn.dataset.collection);
     else if(action==="buy-car")openEditor("carPurchase");
     else if(action==="sell-car")openEditor("carSale");
@@ -3019,7 +3041,7 @@
     else if(action==="customer-back"){selectedCustomer="";render();}
     else if(action==="save-reconciliation")await saveCashReconciliation();
     else if(action==="go-view"){
-      if(role!=="admin" && !(role==="employee_manager" && ["staff","requests"].includes(btn.dataset.view)))return;
+      if(role!=="admin" && !(role==="employee_manager" && (["staff","requests"].includes(btn.dataset.view) || (isDesignatedEmployeeAccount() && ["attendance","employeeCustomers"].includes(btn.dataset.view)))))return;
       currentView=btn.dataset.view||"overview";
       $("globalSearch").value="";
       render();
