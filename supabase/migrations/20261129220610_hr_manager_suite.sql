@@ -34,7 +34,7 @@ create table if not exists public.hr_payroll_entries (
  amount numeric(14,2) not null check(amount>0),
  effective_date date not null default (now() at time zone 'Africa/Cairo')::date,
  description text not null default '' check(char_length(description)<=1000),
- status text not null default 'pending' check(status in ('pending','approved','paid','cancelled')),
+ status text not null default 'approved' check(status in ('pending','approved','paid','cancelled')),
  created_by uuid not null references auth.users(id),
  approved_by uuid references auth.users(id),
  approved_at timestamptz,
