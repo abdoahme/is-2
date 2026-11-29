@@ -920,3 +920,7 @@ html[dir="ltr"] .receipt-signatures{text-align:center}
 @media(max-width:720px){.partner-allocation-row{grid-template-columns:1fr}.partner-row-title{grid-column:auto}.partner-allocation-row .btn{width:100%}}
 
 .partner-field-label{font-size:13px;font-weight:900;color:var(--text);margin-bottom:9px}
+
+.customer-id-scan{display:block;max-width:280px;max-height:240px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:var(--panel2)}
+.field-hint{display:block;color:var(--muted);font-size:12px;margin-top:6px;line-height:1.7}
+#employeeCustomerForm input[type=file]{padding:12px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;width:100%}
