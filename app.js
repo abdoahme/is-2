@@ -226,6 +226,8 @@
 
   let notificationRows = [];
   let notificationChannel = null;
+  let coreRealtimeChannel = null;
+  let coreRealtimeRefreshTimer = null;
   let hrRealtimeChannel = null;
   let employeeRealtimeChannel = null;
   let hrRealtimeRefreshTimer = null;
@@ -275,6 +277,44 @@
     panel.innerHTML='<div class="notification-panel-head"><strong>'+(role==="employee_manager"?"مركز إشعارات مدير الموظفين":"الإشعارات")+'</strong><button class="btn btn-ghost btn-small" data-notification-close>إغلاق</button></div><div class="notification-panel-actions">'+notificationActions+'</div><div class="notification-list">'+cards+'</div>';
     panel.hidden=!notificationPanelOpen;
     translateDOM(panel);
+  }
+  function initCoreRealtime(){
+    if(role!=="admin"||!session||coreRealtimeChannel)return;
+    const owner=session.user.id;
+    const refresh=()=>{
+      clearTimeout(coreRealtimeRefreshTimer);
+      coreRealtimeRefreshTimer=setTimeout(async()=>{
+        try{
+          const [record,transactions,reconciliations,audits,backups,submissions]=await Promise.all([
+            db.from("app_records").select("id,payload,updated_at").eq("user_id",owner).eq("record_type","settings").eq("record_key","main").maybeSingle(),
+            db.from("financial_transactions").select("*").eq("user_id",owner).order("transaction_date",{ascending:false}).order("created_at",{ascending:false}).limit(3000),
+            db.from("cash_reconciliations").select("*").eq("user_id",owner).order("reconciliation_date",{ascending:false}).limit(180),
+            db.from("audit_logs").select("id,created_at,event_type,entity_type,entity_id,description,before_data,after_data").eq("user_id",owner).order("created_at",{ascending:false}).limit(150),
+            db.from("app_backups").select("id,created_at,backup_type,label").eq("user_id",owner).order("created_at",{ascending:false}).limit(60),
+            db.from("expense_submissions").select("*").order("created_at",{ascending:false})
+          ]);
+          for(const result of [record,transactions,reconciliations,audits,backups,submissions])if(result.error)throw result.error;
+          if(record.data){
+            const localDirty=JSON.stringify(state)!==JSON.stringify(persistedState);
+            if(!saving&&!localDirty){state=normaliseState(record.data.payload);persistedState=clone(state);}
+            else if(localDirty){setSync("تحديث من جهاز آخر","busy");}
+          }
+          financialTransactions=transactions.data||[];
+          cashReconciliations=reconciliations.data||[];
+          auditEntries=audits.data||[];
+          backupEntries=backups.data||[];
+          requests=submissions.data||[];
+          if(!saving)setSync("متصل","");
+          render();
+        }catch(error){console.warn("cross-device realtime refresh failed",error.message);setSync("تعذر تحديث البيانات","offline");}
+      },400);
+    };
+    let channel=db.channel("is-motors-core-sync-"+owner);
+    [["app_records","user_id"],["financial_transactions","user_id"],["cash_reconciliations","user_id"],["audit_logs","user_id"],["app_backups","user_id"]].forEach(([table,column])=>{
+      channel=channel.on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+owner},refresh);
+    });
+    channel=channel.on("postgres_changes",{event:"*",schema:"public",table:"expense_submissions"},refresh);
+    coreRealtimeChannel=channel.subscribe();
   }
   function deliverPhoneNotification(row) {
     if(!row||!session)return;
@@ -326,10 +366,10 @@
     const refresh=()=>{
       clearTimeout(hrRealtimeRefreshTimer);
       hrRealtimeRefreshTimer=setTimeout(async()=>{
-        try{await loadHrData();render();}catch(error){console.warn("HR realtime refresh failed",error.message);}
+        try{await Promise.all([loadHrData(),loadRequests()]);render();}catch(error){console.warn("HR realtime refresh failed",error.message);}
       },350);
     };
-    const tables=["hr_employee_profiles","hr_leave_requests","employee_attendance","hr_salary_settings","hr_payroll_closures","hr_employee_documents","hr_payroll_entries","hr_tasks","hr_performance_reviews","hr_advance_requests"];
+    const tables=["hr_employee_profiles","hr_leave_requests","employee_attendance","hr_salary_settings","hr_payroll_closures","hr_employee_documents","hr_payroll_entries","hr_tasks","hr_performance_reviews","hr_advance_requests","expense_submissions"];
     let channel=db.channel("is-motors-hr-data-"+session.user.id);
     tables.forEach(table=>{channel=channel.on("postgres_changes",{event:"*",schema:"public",table},refresh);});
     hrRealtimeChannel=channel.subscribe();
@@ -487,6 +527,7 @@
         currentView = "overview";
         render();
         await initAdminNotifications();
+        initCoreRealtime();
       } else if (role === "employee_manager") {
         configureNavigationForRole("employee_manager");
         await loadRequests();
@@ -3199,9 +3240,10 @@
     const result = await db.auth.signOut();
     if (result.error) toast("تعذر تسجيل الخروج: "+result.error.message,"error");
     if(notificationChannel){db.removeChannel(notificationChannel);notificationChannel=null;}
+    if(coreRealtimeChannel){db.removeChannel(coreRealtimeChannel);coreRealtimeChannel=null;}
     if(hrRealtimeChannel){db.removeChannel(hrRealtimeChannel);hrRealtimeChannel=null;}
     if(employeeRealtimeChannel){db.removeChannel(employeeRealtimeChannel);employeeRealtimeChannel=null;}
-    clearTimeout(hrRealtimeRefreshTimer);clearTimeout(employeeRealtimeRefreshTimer);
+    clearTimeout(coreRealtimeRefreshTimer);clearTimeout(hrRealtimeRefreshTimer);clearTimeout(employeeRealtimeRefreshTimer);
     notificationRows=[];notificationPanelOpen=false;
     session=null;role=null;recordId=null;state=emptyState();requests=[];showLogin();
   }
