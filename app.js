@@ -403,7 +403,7 @@
         configureNavigationForRole("employee_manager");
         await loadRequests();
         await loadStaff();
-        if (String(session.user.email||"").toLowerCase() === "aa01028111@gmail.com") {
+        if (String(session.user.email||"").toLowerCase() === "an01028111@gmail.com") {
           await loadEmployeeAttendance();
           await loadEmployeeCustomers();
         }
@@ -900,10 +900,10 @@
 
   function configureNavigationForRole(activeRole) {
     const managerViews = ["staff","requests"];
-    if (activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "aa01028111@gmail.com") managerViews.push("attendance","employeeCustomers");
+    if (activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "an01028111@gmail.com") managerViews.push("attendance","employeeCustomers");
     document.querySelectorAll(".nav-btn[data-view]").forEach(button => {
       const designatedOnly = ["attendance","employeeCustomers"].includes(button.dataset.view);
-      const isDesignated = activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "aa01028111@gmail.com";
+      const isDesignated = activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "an01028111@gmail.com";
       button.hidden = designatedOnly ? !isDesignated : (activeRole === "employee_manager" && !managerViews.includes(button.dataset.view));
     });
     document.querySelectorAll(".nav-group").forEach(group => {
@@ -2038,7 +2038,7 @@
 
 
   function isDesignatedEmployeeAccount() {
-    return Boolean(session && session.user && String(session.user.email||"").toLowerCase()==="aa01028111@gmail.com");
+    return Boolean(session && session.user && String(session.user.email||"").toLowerCase()==="an01028111@gmail.com");
   }
   async function loadEmployeeAttendance() {
     const result=await db.from("employee_attendance").select("id,attendance_date,clock_in_at,clock_out_at").eq("user_id",session.user.id).order("attendance_date",{ascending:false}).limit(30);
