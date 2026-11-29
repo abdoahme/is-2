@@ -3066,7 +3066,11 @@
     const identifier=$("loginEmail").value.trim();const password=$("loginPassword").value;
     button.disabled=true;button.textContent=translateText("جارٍ تسجيل الدخول...");
     try {
-      const isPhone=!identifier.includes("@");\n      const phone=isPhone?normalizeEgyptPhone(identifier):null;\n      if(isPhone&&!phone)throw new Error("أدخل رقم هاتف مصري صحيح أو بريدًا إلكترونيًا.");\n      const credentials=isPhone?{phone,password}:{email:identifier,password};\n      const result=await db.auth.signInWithPassword(credentials);
+      const isPhone=!identifier.includes("@");
+      const phone=isPhone?normalizeEgyptPhone(identifier):null;
+      if(isPhone&&!phone)throw new Error("أدخل رقم هاتف مصري صحيح أو بريدًا إلكترونيًا.");
+      const credentials=isPhone?{phone,password}:{email:identifier,password};
+      const result=await db.auth.signInWithPassword(credentials);
       if(result.error) throw result.error;
       await boot(result.data.session);
     } catch(error) {
