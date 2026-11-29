@@ -3013,6 +3013,15 @@
       event.preventDefault();const submit=event.target.querySelector("button[type=submit]");if(submit)submit.disabled=true;
       try{await saveHrProfile(event.target);}catch(error){toast(error.message||"تعذر حفظ ملف الموظف.","error");}finally{if(submit)submit.disabled=false;}
     }
+    if(event.target && event.target.id==="leaveRequestForm"){
+      event.preventDefault();const form=event.target,submit=form.querySelector("button[type=submit]");if(submit)submit.disabled=true;
+      try{
+        const payload={user_id:session.user.id,leave_type:form.elements.leave_type.value,start_date:form.elements.start_date.value,end_date:form.elements.end_date.value,reason:form.elements.reason.value.trim(),status:"pending"};
+        if(!payload.start_date||!payload.end_date||payload.end_date<payload.start_date)throw new Error("تحقق من تاريخ بداية ونهاية الإجازة.");
+        const result=await db.from("hr_leave_requests").insert(payload);if(result.error)throw result.error;
+        form.reset();$("leaveRequestFeedback").textContent="تم إرسال طلب الإجازة إلى الموارد البشرية للمراجعة.";
+      }catch(error){$("leaveRequestFeedback").textContent=error.message||"تعذر إرسال الطلب.";}finally{if(submit)submit.disabled=false;}
+    }
     if(event.target && event.target.id==="employeeCustomerForm"){
       event.preventDefault();
       const submit=event.target.querySelector("button[type=submit]");
