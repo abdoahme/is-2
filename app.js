@@ -215,6 +215,8 @@
   let hrAttendanceRows = [];
   let hrSalarySettings = [];
   let hrPayrollClosures = [];
+  let hrDocuments=[],hrPayrollEntries=[],hrTasks=[],hrReviews=[],hrAuditRows=[];
+  let employeePortalHr={profile:null,salary:null,entries:[],tasks:[],reviews:[]};
   let hrSelectedMonth = "";
   let aiConversation = [];
   let financialTransactions = [];
@@ -409,11 +411,8 @@
         configureNavigationForRole("employee_manager");
         await loadRequests();
         await loadStaff();
-        if (String(session.user.email||"").toLowerCase() === "an01028111@gmail.com") {
-          await loadEmployeeAttendance();
-          await loadEmployeeCustomers();
-          await loadHrData();
-        }
+        await loadHrData();
+        if (isDesignatedEmployeeAccount()) { await loadEmployeeAttendance(); await loadEmployeeCustomers(); }
         $("bootScreen").hidden = true;
         $("employeeShell").hidden = true;
         $("appShell").hidden = false;
@@ -423,6 +422,7 @@
         render();
       } else if (role === "user") {
         await loadEmployeeAttendance();
+        await loadEmployeePortalHrData();
         $("bootScreen").hidden = true;
         $("appShell").hidden = true;
         $("employeeShell").hidden = false;
@@ -909,11 +909,12 @@
 
   function configureNavigationForRole(activeRole) {
     const managerViews = ["staff","requests"];
-    if (activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "an01028111@gmail.com") managerViews.push("attendance","employeeCustomers","hr");
+    if (activeRole === "employee_manager") managerViews.push("hr");
+    if (activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "an01028111@gmail.com") managerViews.push("attendance","employeeCustomers");
     document.querySelectorAll(".nav-btn[data-view]").forEach(button => {
-      const designatedOnly = ["attendance","employeeCustomers","hr"].includes(button.dataset.view);
+      const designatedOnly = ["attendance","employeeCustomers"].includes(button.dataset.view);
       const isDesignated = activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "an01028111@gmail.com";
-      button.hidden = designatedOnly ? !isDesignated : (activeRole === "employee_manager" && !managerViews.includes(button.dataset.view));
+      button.hidden = button.dataset.view==="hr" ? activeRole!=="employee_manager" : (designatedOnly ? !isDesignated : (activeRole === "employee_manager" && !managerViews.includes(button.dataset.view)));
     });
     document.querySelectorAll(".nav-group").forEach(group => {
       group.hidden = !group.querySelector(".nav-btn[data-view]:not([hidden])");
@@ -2046,6 +2047,7 @@
   }
 
 
+  function isHrManager(){return Boolean(session&&session.user&&role==="employee_manager");}
   function isDesignatedEmployeeAccount() {
     return Boolean(session && session.user && String(session.user.email||"").toLowerCase()==="an01028111@gmail.com");
   }
@@ -2076,6 +2078,17 @@
     });
     return {rows,attendanceDays:rows.length,lateMinutes,lateDays,incompleteCheckoutDays};
   }
+  async function loadEmployeePortalHrData(){
+    const [p,s,e,t,r]=await Promise.all([
+      db.from('hr_employee_profiles').select('full_name,department,job_title,hire_date').eq('user_id',session.user.id).maybeSingle(),
+      db.from('hr_salary_settings').select('monthly_salary').eq('user_id',session.user.id).maybeSingle(),
+      db.from('hr_payroll_entries').select('period_month,entry_type,amount,description,status').eq('user_id',session.user.id).neq('status','cancelled').order('effective_date',{ascending:false}).limit(50),
+      db.from('hr_tasks').select('id,title,description,due_date,status').eq('assigned_to',session.user.id).order('due_date').limit(50),
+      db.from('hr_performance_reviews').select('review_period,score,strengths,improvement_areas,goals').eq('user_id',session.user.id).order('review_period',{ascending:false}).limit(12)
+    ]);for(const x of [p,s,e,t,r])if(x.error)throw x.error;employeePortalHr={profile:p.data,salary:s.data,entries:e.data||[],tasks:t.data||[],reviews:r.data||[]};
+  }
+  function renderEmployeeHrPortal(){const host=$('employeeHrPortal');if(!host)return;const p=employeePortalHr.profile;host.innerHTML='<section class="panel section-gap"><h2>ملفي الوظيفي</h2>'+(p?'<p><strong>'+esc(p.full_name)+'</strong> · '+esc(p.department||'—')+' · '+esc(p.job_title||'—')+'</p>':'<p class="muted">لا يوجد ملف وظيفي مرتبط.</p>')+'<h3>مستحقاتي</h3><p>الراتب الشهري: '+(employeePortalHr.salary?money(employeePortalHr.salary.monthly_salary):'غير محدد')+'</p><div class="summary-list">'+employeePortalHr.entries.map(e=>'<div class="summary-line"><span>'+esc(e.entry_type)+' · '+esc(String(e.period_month).slice(0,7))+' · '+esc(e.description||'')+'</span><strong>'+money(e.amount)+'</strong></div>').join('')+'</div></section><section class="panel section-gap"><h2>مهامي</h2><div class="data-list">'+employeePortalHr.tasks.map(t=>'<article class="data-card"><strong>'+esc(t.title)+'</strong><p>'+esc(t.description||'')+' · '+dateText(t.due_date)+' · '+esc(t.status)+'</p>'+(t.status!=='completed'?'<button class="btn btn-outline btn-small" data-employee-task="'+esc(t.id)+'" data-status="'+(t.status==='pending'?'in_progress':'completed')+'">'+(t.status==='pending'?'بدء المهمة':'إنهاء المهمة')+'</button>':'')+'</article>').join('')+'</div><h3>تقييماتي</h3><div class="data-list">'+employeePortalHr.reviews.map(x=>'<article class="data-card"><strong>'+esc(String(x.review_period).slice(0,7))+' · '+esc(x.score)+'/100</strong><p>'+esc(x.strengths||'')+' · '+esc(x.improvement_areas||'')+' · '+esc(x.goals||'')+'</p></article>').join('')+'</div></section>';}
+  async function setEmployeeTaskStatus(id,status){const q=await db.rpc('hr_employee_update_task_status',{p_task_id:id,p_status:status});if(q.error)throw q.error;await loadEmployeePortalHrData();renderEmployeeHrPortal();toast('تم تحديث حالة المهمة.','success');}
   function renderEmployeePortal(){
     const todayDate=cairoToday();
     const row=employeeAttendanceRows.find(item=>item.attendance_date===todayDate);
@@ -2083,6 +2096,7 @@
     const work=$("employeeWorkArea");
     if(!gate||!work)return;
     work.hidden=!row;
+    renderEmployeeHrPortal();
     const time=row&&row.clock_in_at?new Date(row.clock_in_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"";
     gate.innerHTML='<section class="panel"><div class="data-card-head"><div><p class="eyebrow">الحضور اليومي</p><h2>'+todayDate+'</h2><p class="muted">يجب تسجيل الحضور من شبكة المعرض المعتمدة قبل استخدام بوابة الموظف.</p></div>'+badge(row?(row.clock_out_at?"تم تسجيل الحضور والانصراف":"تم تسجيل الحضور"):"بانتظار تسجيل الحضور",row?"ok":"gold")+'</div>'+(row?'<p class="form-feedback">وقت تسجيل الحضور: <strong>'+esc(time)+'</strong></p>'+(row.clock_out_at?'<p class="muted">تم تسجيل الانصراف لهذا اليوم.</p>':'<button class="btn btn-outline" data-action="employee-clock-out">تسجيل الانصراف</button>'):'<p class="panel-note">لن تظهر طلبات المصروفات والإجازات قبل نجاح التحقق من شبكة المعرض وتسجيل الحضور.</p><button class="btn btn-primary btn-wide" data-action="employee-clock-in">تسجيل الحضور الآن</button>')+'</section>';
   }
@@ -2143,17 +2157,35 @@
     await loadEmployeeCustomers();render();toast("تم حذف ملف العميل.","success");
   }
   async function loadHrData() {
-    if(!isDesignatedEmployeeAccount()||role!=="employee_manager")throw new Error("غير مصرح بإدارة الموارد البشرية.");
-    const [profiles,leaves,attendance,salaries,closures]=await Promise.all([
+    if(!isHrManager())throw new Error("غير مصرح بإدارة الموارد البشرية.");
+    const [profiles,leaves,attendance,salaries,closures,documents,payrollEntries,tasks,reviews,audit]=await Promise.all([
       db.from("hr_employee_profiles").select("*").order("full_name"),
       db.from("hr_leave_requests").select("*").order("created_at",{ascending:false}).limit(200),
       db.from("employee_attendance").select("id,user_id,attendance_date,clock_in_at,clock_out_at").order("attendance_date",{ascending:false}).limit(1000),
       db.from("hr_salary_settings").select("*").order("employee_name"),
-      db.from("hr_payroll_closures").select("*").order("period_month",{ascending:false}).limit(500)
+      db.from("hr_payroll_closures").select("*").order("period_month",{ascending:false}).limit(500),
+      db.from("hr_employee_documents").select("*").order("created_at",{ascending:false}).limit(300),
+      db.from("hr_payroll_entries").select("*").order("effective_date",{ascending:false}).limit(500),
+      db.from("hr_tasks").select("*").order("created_at",{ascending:false}).limit(500),
+      db.from("hr_performance_reviews").select("*").order("review_period",{ascending:false}).limit(300),
+      db.from("audit_logs").select("id,created_at,event_type,entity_type,description").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(150)
     ]);
-    for(const result of [profiles,leaves,attendance,salaries,closures])if(result.error)throw result.error;
+    for(const result of [profiles,leaves,attendance,salaries,closures,documents,payrollEntries,tasks,reviews,audit])if(result.error)throw result.error;
     hrProfiles=profiles.data||[];hrLeaveRequests=leaves.data||[];hrAttendanceRows=attendance.data||[];hrSalarySettings=salaries.data||[];hrPayrollClosures=closures.data||[];
+    hrDocuments=documents.data||[];hrPayrollEntries=payrollEntries.data||[];hrTasks=tasks.data||[];hrReviews=reviews.data||[];hrAuditRows=audit.data||[];
     if(!hrSelectedMonth)hrSelectedMonth=cairoMonthKey();
+  }
+  function hrExtendedHtml(){
+    const opts=hrProfiles.map(p=>'<option value="'+esc(p.user_id)+'">'+esc(p.full_name)+'</option>').join('');
+    const docs=hrDocuments.map(d=>'<article class="data-card"><strong>'+esc(hrProfiles.find(p=>p.user_id===d.user_id)?.full_name||'موظف')+' · '+esc(d.title)+'</strong><div class="card-actions"><button class="btn btn-outline btn-small" data-action="hr-doc-open" data-id="'+esc(d.id)+'">فتح</button><button class="btn btn-danger btn-small" data-action="hr-doc-delete" data-id="'+esc(d.id)+'">حذف</button></div></article>').join('');
+    const payroll=hrPayrollEntries.map(e=>'<article class="data-card"><strong>'+esc(hrProfiles.find(p=>p.user_id===e.user_id)?.full_name||'موظف')+' · '+money(e.amount)+'</strong><p>'+esc(e.entry_type)+' · '+esc(String(e.period_month).slice(0,7))+' · '+esc(e.status)+'</p></article>').join('');
+    const tasks=hrTasks.map(t=>'<article class="data-card"><strong>'+esc(t.title)+'</strong><p>'+esc(hrProfiles.find(p=>p.user_id===t.assigned_to)?.full_name||'موظف')+' · '+dateText(t.due_date)+' · '+esc(t.status)+'</p><button class="btn btn-outline btn-small" data-action="hr-task-status" data-id="'+esc(t.id)+'" data-status="'+(t.status==='pending'?'in_progress':'completed')+'">'+(t.status==='pending'?'بدء':'إكمال')+'</button></article>').join('');
+    const reviews=hrReviews.map(x=>'<article class="data-card"><strong>'+esc(hrProfiles.find(p=>p.user_id===x.user_id)?.full_name||'موظف')+' · '+esc(String(x.review_period).slice(0,7))+' · '+esc(x.score)+'/100</strong><p>'+esc(x.strengths||'')+' · '+esc(x.improvement_areas||'')+' · '+esc(x.goals||'')+'</p></article>').join('');
+    return '<section class="panel section-gap"><h3>مستندات الموظفين</h3><form id="hrDocumentForm" class="form-grid two"><label>الموظف<select name="user_id" required><option value="">اختر</option>'+opts+'</select></label><label>اسم المستند<input name="title" required></label><label>النوع<select name="document_type"><option value="contract">عقد</option><option value="id">هوية</option><option value="certificate">شهادة</option><option value="warning">إنذار</option><option value="other">أخرى</option></select></label><label>الملف<input name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx"></label><button class="btn btn-primary">رفع المستند</button></form><div class="data-list section-gap">'+(docs||empty('لا توجد مستندات.'))+'</div></section>'+
+    '<section class="panel section-gap"><h3>السلف والمكافآت والخصومات</h3><form id="hrPayrollEntryForm" class="form-grid two"><label>الموظف<select name="user_id" required><option value="">اختر</option>'+opts+'</select></label><label>النوع<select name="entry_type"><option value="advance">سلفة</option><option value="bonus">مكافأة</option><option value="deduction">خصم</option><option value="advance_repayment">استرداد سلفة</option></select></label><label>المبلغ<input name="amount" type="number" min="0.01" step="0.01" required></label><label>الشهر<input name="period_month" type="month" value="'+esc(hrSelectedMonth||cairoMonthKey())+'" required></label><label>التاريخ<input name="effective_date" type="date" value="'+cairoToday()+'" required></label><label>البيان<input name="description"></label><button class="btn btn-primary">حفظ البند</button></form><div class="data-list section-gap">'+(payroll||empty('لا توجد بنود.'))+'</div></section>'+
+    '<section class="panel section-gap"><h3>المهام</h3><form id="hrTaskForm" class="form-grid two"><label>الموظف<select name="assigned_to" required><option value="">اختر</option>'+opts+'</select></label><label>المهمة<input name="title" required></label><label>موعد التسليم<input name="due_date" type="date"></label><label>الأولوية<select name="priority"><option value="normal">عادية</option><option value="high">مرتفعة</option><option value="urgent">عاجلة</option><option value="low">منخفضة</option></select></label><label class="full-field">التفاصيل<textarea name="description"></textarea></label><button class="btn btn-primary">إسناد المهمة</button></form><div class="data-list section-gap">'+(tasks||empty('لا توجد مهام.'))+'</div></section>'+
+    '<section class="panel section-gap"><h3>تقييم الأداء</h3><form id="hrReviewForm" class="form-grid two"><label>الموظف<select name="user_id" required><option value="">اختر</option>'+opts+'</select></label><label>الشهر<input name="review_period" type="month" value="'+esc(hrSelectedMonth||cairoMonthKey())+'" required></label><label>الدرجة / 100<input name="score" type="number" min="0" max="100" required></label><label>نقاط القوة<input name="strengths"></label><label>مجالات التحسين<input name="improvement_areas"></label><label>الأهداف<input name="goals"></label><button class="btn btn-primary">حفظ التقييم</button></form><div class="data-list section-gap">'+(reviews||empty('لا توجد تقييمات.'))+'</div></section>'+
+    '<section class="panel section-gap"><h3>التقارير وسجل العمليات</h3><button class="btn btn-outline" data-action="hr-export-excel">تصدير Excel</button> <button class="btn btn-primary" data-action="hr-export-pdf">تصدير PDF</button><div class="summary-list section-gap">'+hrAuditRows.map(x=>'<div class="summary-line"><span>'+esc(x.description||x.entity_type)+'</span><strong>'+new Date(x.created_at).toLocaleString('ar-EG')+'</strong></div>').join('')+'</div></section>';
   }
   function renderHrPage(){
     const people=staffRows.filter(x=>["user","suspended","employee_manager"].includes(x.role));
@@ -2163,6 +2195,9 @@
     const pending=hrLeaveRequests.filter(x=>x.status==="pending").length;
     const todayDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
     const presentToday=new Set(hrAttendanceRows.filter(x=>x.attendance_date===todayDate).map(x=>String(x.user_id))).size;
+    const pendingTasks=hrTasks.filter(x=>x.status==='pending'||x.status==='in_progress').length;
+    const incompleteToday=hrAttendanceRows.filter(x=>x.attendance_date===todayDate&&!x.clock_out_at).length;
+    const openPayroll=hrProfiles.filter(p=>p.employment_status!=='inactive'&&!hrPayrollClosures.some(x=>String(x.user_id)===String(p.user_id)&&String(x.period_month).slice(0,7)===(hrSelectedMonth||cairoMonthKey()))).length;
     const options=people.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.email||x.user_id)+'</option>').join("");
     const profiles=hrProfiles.map(p=>{
       const user=people.find(x=>String(x.user_id)===String(p.user_id));
@@ -2206,15 +2241,18 @@
       const stats=employeeMonthStats(p.user_id,monthKey);
       const closed=hrPayrollClosures.find(x=>String(x.user_id)===String(p.user_id)&&String(x.period_month).slice(0,7)===monthKey);
       const deduction=salary?Math.round(stats.lateMinutes*(Number(salary.monthly_salary)/30/8/60)*100)/100:0;
-      const net=salary?Math.max(0,Number(salary.monthly_salary)-deduction):0;
+      const adjustments=hrPayrollEntries.filter(e=>String(e.user_id)===String(p.user_id)&&String(e.period_month).slice(0,7)===monthKey&&['approved','paid'].includes(e.status));
+      const bonus=adjustments.filter(e=>e.entry_type==='bonus').reduce((n,e)=>n+Number(e.amount||0),0);
+      const manualDeductions=adjustments.filter(e=>['deduction','advance','advance_repayment'].includes(e.entry_type)).reduce((n,e)=>n+Number(e.amount||0),0);
+      const net=salary?Math.max(0,Number(salary.monthly_salary)-deduction-manualDeductions+bonus):0;
       const details=closed
         ? '<p class="form-feedback">تم تقفيل الشهر في '+dateText(String(closed.closed_at).slice(0,10))+' · '+money(closed.proposed_deduction)+' خصم مقترح · '+money(closed.suggested_net_salary)+' صافي مقترح</p>'
-        : '<p class="panel-note">أيام الحضور: '+stats.attendanceDays+' · أيام التأخير: '+stats.lateDays+' · دقائق التأخير بعد السماح: '+stats.lateMinutes+' · انصراف غير مسجل: '+stats.incompleteCheckoutDays+'</p><p><strong>الراتب:</strong> '+(salary?money(salary.monthly_salary):"غير مربوط")+' · <strong>الخصم المقترح:</strong> '+(salary?money(deduction):"—")+' · <strong>الصافي المقترح:</strong> '+(salary?money(net):"—")+'</p>';
+        : '<p class="panel-note">أيام الحضور: '+stats.attendanceDays+' · أيام التأخير: '+stats.lateDays+' · دقائق التأخير بعد السماح: '+stats.lateMinutes+' · انصراف غير مسجل: '+stats.incompleteCheckoutDays+'</p><p><strong>الراتب:</strong> '+(salary?money(salary.monthly_salary):"غير مربوط")+' · <strong>الخصم المقترح:</strong> '+(salary?money(deduction):"—")+' · <strong>مكافآت:</strong> '+money(bonus)+' · <strong>سلف وخصومات:</strong> '+money(manualDeductions)+' · <strong>الصافي المقترح:</strong> '+(salary?money(net):"—")+'</p>';
       return '<article class="data-card"><div class="data-card-head"><div><strong>'+esc(p.full_name)+'</strong><div class="data-card-sub">'+monthKey+'</div></div>'+badge(closed?"مقفل":"مفتوح",closed?"ok":"gold")+'</div>'+details+(!closed?'<div class="card-actions"><button class="btn btn-primary btn-small" data-action="close-employee-month" data-user-id="'+esc(p.user_id)+'" '+(!salary?'disabled':'')+'>تقفيل الشهر لهذا الموظف</button></div>':"")+'</article>';
     }).join("");
     const attendance=hrAttendanceRows.slice(0,120).map(r=>'<div class="summary-line"><span>'+esc(nameFor(r.user_id))+' · '+dateText(r.attendance_date)+'</span><strong>'+(r.clock_in_at?new Date(r.clock_in_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"—")+' / '+(r.clock_out_at?new Date(r.clock_out_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"لم ينصرف")+'</strong></div>').join("");
     return heading("إدارة الموارد البشرية","ملفات الموظفين والإجازات ومتابعة الحضور في مساحة إدارية مخصصة.",'<button class="btn btn-outline btn-small" data-action="refresh-hr">تحديث البيانات</button>')+
-      '<div class="kpi-grid">'+kpi("ملفات الموظفين",hrProfiles.length,"ملفات الموارد البشرية","blue")+kpi("موظفون على رأس العمل",active,"حالة نشطة","green")+kpi("طلبات إجازة معلقة",pending,"تحتاج قرارًا",pending?"red":"")+kpi("حضور اليوم",presentToday,"موظفون سجلوا حضورهم","gold")+'</div>'+
+      '<div class="kpi-grid">'+kpi("ملفات الموظفين",hrProfiles.length,"ملفات الموارد البشرية","blue")+kpi("موظفون على رأس العمل",active,"حالة نشطة","green")+kpi("طلبات إجازة معلقة",pending,"تحتاج قرارًا",pending?"red":"")+kpi("حضور اليوم",presentToday,"موظفون سجلوا حضورهم","gold")+kpi("مهام قيد التنفيذ",pendingTasks,"مهام مفتوحة","blue")+kpi("انصراف غير مسجل",incompleteToday,"يحتاج متابعة",incompleteToday?"red":"")+kpi("تقفيل رواتب مفتوح",openPayroll,"موظفون لم يُقفل شهرهم","gold")+'</div>'+
       '<section class="panel section-gap"><div class="section-title-row"><div><h3>إنشاء حساب مستقل لموظف</h3><p class="panel-note">أدخل رقم الهاتف المصري وكلمة المرور. يُنشأ الحساب بصلاحية موظف عادية، وليس مديرًا.</p></div></div><form id="hrCreateEmployeeForm" class="form-grid two"><label>اسم الموظف<input name="full_name" required minlength="2" maxlength="160"></label><label>رقم الهاتف المصري<input name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20" dir="ltr" placeholder="012XXXXXXXX"></label><label>كلمة المرور<input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"></label><label>الراتب الشهري (جنيه)<input name="monthly_salary" type="number" min="0" step="0.01" value="5000" required dir="ltr"></label><div class="form-actions"><button class="btn btn-primary" type="submit">إنشاء حساب الموظف</button></div></form></section>'+
       '<section class="panel section-gap"><div class="section-title-row"><div><h3>إضافة / تحديث ملف موظف</h3><p class="panel-note">اربط الملف بحساب دخول موجود أو حدّث بياناته وراتبه.</p></div></div><form id="hrProfileForm" class="form-grid two"><label>حساب الموظف<select name="user_id" required><option value="">اختر الحساب</option>'+options+'</select></label><label>الاسم الكامل<input name="full_name" required minlength="2" maxlength="160"></label><label>رقم الهاتف<input name="phone" maxlength="30" dir="ltr"></label><label>القسم<input name="department" maxlength="100" placeholder="المبيعات / الحسابات / الإدارة"></label><label>المسمى الوظيفي<input name="job_title" maxlength="100"></label><label>الراتب الشهري (جنيه)<input name="monthly_salary" type="number" min="0" step="0.01" dir="ltr"></label><label>تاريخ التعيين<input name="hire_date" type="date"></label><label>الحالة<select name="employment_status"><option value="active">على رأس العمل</option><option value="on_leave">إجازة</option><option value="inactive">غير نشط</option></select></label><label class="full-field">ملاحظات<textarea name="notes" maxlength="2000" rows="2"></textarea></label><div class="form-actions"><button class="btn btn-primary" type="submit">حفظ ملف الموظف</button><button class="btn btn-ghost" type="reset">تفريغ الحقول</button></div></form></section>'+
       '<section class="section-gap"><div class="section-title-row"><h3>دليل الموظفين ('+hrProfiles.length+')</h3></div>'+(profiles?'<div class="data-list">'+profiles+'</div>':empty("لا توجد ملفات موظفين بعد."))+'</section>'+
@@ -2224,10 +2262,17 @@
       '<section class="panel section-gap"><h3>حالة الحضور والانصراف اليوم</h3><p class="panel-note">حالة كل موظف نشط، مع وقت الحضور والانصراف. عدم وجود سجل يعني «لم يسجل» وليس غيابًا معتمدًا.</p><div class="summary-list">'+(todayStatuses||'<p class="muted">لا توجد ملفات موظفين نشطة.</p>')+'</div></section>'+
       '<section class="panel section-gap"><h3>تفاصيل الحضور والانصراف للشهر</h3><p class="panel-note">السجلات المسجلة لكل موظف في '+esc(monthKey)+'.</p><div class="data-list">'+(monthlyAttendance||empty("لا توجد سجلات."))+'</div></section>'+
       '<section class="panel section-gap"><h3>مقترحات خصم التأخير — غير مطبقة</h3><p class="panel-note">موعد الحضور 12:00 ظهرًا، وفترة السماح 15 دقيقة. بعد 12:15 يُحسب الخصم المقترح على أساس الراتب الشهري ÷ 30 ÷ 8 ÷ 60. لا يُخصم أي مبلغ تلقائيًا.</p><div class="summary-list">'+(lateSuggestions||'<p class="muted">لا توجد سجلات حضور لحساب التأخير.</p>')+'</div></section>'+
-      '<section class="panel section-gap"><h3>سجل الحضور للفريق</h3><p class="panel-note">آخر 120 حركة حضور محملة من قاعدة البيانات.</p><div class="summary-list">'+(attendance||'<p class="muted">لا توجد حركات حضور مسجلة.</p>')+'</div></section>';
+      '<section class="panel section-gap"><h3>سجل الحضور للفريق</h3><p class="panel-note">آخر 120 حركة حضور محملة من قاعدة البيانات.</p><div class="summary-list">'+(attendance||'<p class="muted">لا توجد حركات حضور مسجلة.</p>')+'</div></section>'+hrExtendedHtml();
   }
+  async function hrAudit(description,type,id,data){const q=await db.from('audit_logs').insert({user_id:session.user.id,event_type:'hr',entity_type:type,entity_id:String(id||''),description,after_data:data||{},created_by:session.user.id});if(q.error)console.warn('HR audit failed',q.error.code);}
+  async function hrUploadDocument(form){if(!isHrManager())throw new Error('غير مصرح.');const d=form.elements,file=d.file.files[0],userId=d.user_id.value,title=d.title.value.trim();const allowed=['application/pdf','image/jpeg','image/png','image/webp','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];if(!file||!userId||title.length<2||!allowed.includes(file.type)||file.size>20*1024*1024)throw new Error('اختر ملفًا صالحًا لا يتجاوز 20 ميجابايت.');const path=userId+'/'+crypto.randomUUID()+'.'+(file.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'');const u=await db.storage.from('hr-employee-documents').upload(path,file,{contentType:file.type});if(u.error)throw u.error;const s=await db.from('hr_employee_documents').insert({user_id:userId,title,document_type:d.document_type.value,file_path:path,uploaded_by:session.user.id});if(s.error){await db.storage.from('hr-employee-documents').remove([path]);throw s.error;}await hrAudit('رفع مستند موظف','hr_employee_documents',path,{title});await loadHrData();render();}
+  async function hrSavePayrollEntry(form){const d=new FormData(form),month=String(d.get('period_month')||''),amountValue=Number(d.get('amount'));if(!/^\\d{4}-\\d{2}$/.test(month)||!Number.isFinite(amountValue)||amountValue<=0)throw new Error('تحقق من الشهر والمبلغ.');const p={user_id:d.get('user_id'),period_month:month+'-01',entry_type:d.get('entry_type'),amount:amountValue,effective_date:d.get('effective_date'),description:d.get('description')||'',status:'approved',created_by:session.user.id,approved_by:session.user.id,approved_at:new Date().toISOString()};const q=await db.from('hr_payroll_entries').insert(p);if(q.error)throw q.error;await hrAudit('إضافة بند راتب','hr_payroll_entries',p.user_id,{amount:amountValue,entry_type:p.entry_type});await loadHrData();render();}
+  async function hrSaveTask(form){const d=new FormData(form),p={assigned_to:d.get('assigned_to'),title:d.get('title'),description:d.get('description')||'',due_date:d.get('due_date')||null,priority:d.get('priority'),status:'pending',created_by:session.user.id};const q=await db.from('hr_tasks').insert(p);if(q.error)throw q.error;await hrAudit('إسناد مهمة','hr_tasks',p.assigned_to,{title:p.title});await loadHrData();render();}
+  async function hrSaveReview(form){const d=new FormData(form),m=String(d.get('review_period')||''),score=Number(d.get('score'));if(!/^\\d{4}-\\d{2}$/.test(m)||score<0||score>100)throw new Error('تحقق من الشهر والدرجة.');const p={user_id:d.get('user_id'),review_period:m+'-01',score,strengths:d.get('strengths')||'',improvement_areas:d.get('improvement_areas')||'',goals:d.get('goals')||'',reviewer_id:session.user.id};const q=await db.from('hr_performance_reviews').upsert(p,{onConflict:'user_id,review_period'});if(q.error)throw q.error;await hrAudit('تقييم أداء موظف','hr_performance_reviews',p.user_id,{score,review_period:p.review_period});await loadHrData();render();}
+  function hrExportExcel(){const rows=[['الموظف','الهاتف','القسم','المسمى','الراتب','الحضور','أيام التأخير','دقائق التأخير','السلف','المكافآت','الخصومات']];hrProfiles.forEach(p=>{const s=hrSalarySettings.find(x=>String(x.user_id)===String(p.user_id)),st=employeeMonthStats(p.user_id,hrSelectedMonth||cairoMonthKey()),es=hrPayrollEntries.filter(x=>String(x.user_id)===String(p.user_id)&&String(x.period_month).slice(0,7)===(hrSelectedMonth||cairoMonthKey())&&['approved','paid'].includes(x.status)),sum=types=>es.filter(x=>types.includes(x.entry_type)).reduce((n,x)=>n+Number(x.amount||0),0);rows.push([p.full_name,p.phone,p.department,p.job_title,s?s.monthly_salary:'',st.attendanceDays,st.lateDays,st.lateMinutes,sum(['advance']),sum(['bonus']),sum(['deduction','advance_repayment'])]);});const xesc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');const xml='<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="HR"><Table>'+rows.map((row,i)=>'<Row>'+row.map((v,j)=>'<Cell><Data ss:Type="'+(i>0&&j>=4&&j<=10&&v!==''?'Number':'String')+'">'+xesc(v)+'</Data></Cell>').join('')+'</Row>').join('')+'</Table></Worksheet></Workbook>';const url=URL.createObjectURL(new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='IS-Motors-HR-'+(hrSelectedMonth||cairoMonthKey())+'.xls';link.click();URL.revokeObjectURL(url);}
+  function hrExportPdf(){const month=hrSelectedMonth||cairoMonthKey(),rows=hrProfiles.map(p=>{const s=hrSalarySettings.find(x=>String(x.user_id)===String(p.user_id)),st=employeeMonthStats(p.user_id,month),es=hrPayrollEntries.filter(x=>String(x.user_id)===String(p.user_id)&&String(x.period_month).slice(0,7)===month&&['approved','paid'].includes(x.status)),bonus=es.filter(x=>x.entry_type==='bonus').reduce((n,x)=>n+Number(x.amount||0),0),ded=es.filter(x=>['advance','deduction','advance_repayment'].includes(x.entry_type)).reduce((n,x)=>n+Number(x.amount||0),0);return '<tr><td>'+esc(p.full_name)+'</td><td>'+esc(p.department||'')+'</td><td>'+(s?money(s.monthly_salary):'—')+'</td><td>'+st.attendanceDays+'</td><td>'+st.lateMinutes+'</td><td>'+money(bonus)+'</td><td>'+money(ded)+'</td></tr>';}).join('');const w=window.open('','_blank');if(!w){toast('اسمح بفتح نافذة التقرير للطباعة.','error');return;}w.document.write('<!doctype html><html lang=ar dir=rtl><meta charset=utf-8><title>تقرير الموارد البشرية</title><style>body{font-family:Arial;padding:24px;color:#152033}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #ccd3df;padding:8px;text-align:right}th{background:#eef2f8}@media print{button{display:none}}</style><h1>IS Motors - تقرير الموارد البشرية</h1><p>الشهر: '+esc(month)+' · التاريخ: '+esc(cairoToday())+'</p><table><tr><th>الموظف</th><th>القسم</th><th>الراتب</th><th>الحضور</th><th>التأخير</th><th>المكافآت</th><th>السلف والخصومات</th></tr>'+rows+'</table><script>onload=()=>print()<\\/script></html>');w.document.close();}
   async function saveHrProfile(form){
-    if(!isDesignatedEmployeeAccount())throw new Error("غير مصرح.");
+    if(!isHrManager())throw new Error("غير مصرح.");
     const data={user_id:form.elements.user_id.value,full_name:form.elements.full_name.value.trim(),phone:form.elements.phone.value.trim(),department:form.elements.department.value.trim(),job_title:form.elements.job_title.value.trim(),hire_date:form.elements.hire_date.value||null,employment_status:form.elements.employment_status.value,notes:form.elements.notes.value.trim(),updated_at:new Date().toISOString()};
     if(!data.user_id||data.full_name.length<2)throw new Error("اختر حسابًا وأدخل الاسم الكامل.");
     if(form.elements.monthly_salary&&String(form.elements.monthly_salary.value).trim()!==""&&(!Number.isFinite(Number(form.elements.monthly_salary.value))||Number(form.elements.monthly_salary.value)<0))throw new Error("تحقق من قيمة الراتب الشهري.");
@@ -2245,19 +2290,21 @@
       const linked=await db.from("hr_salary_settings").update({user_id:data.user_id,updated_at:new Date().toISOString()}).eq("id",salaryRow.id);
       if(linked.error)throw linked.error;
     }
+    await hrAudit('تحديث ملف موظف','hr_employee_profiles',data.user_id,{full_name:data.full_name});
     await loadHrData();render();toast("تم حفظ ملف الموظف وربط راتبه بحسابه.","success");
   }
   async function createHrEmployee(form){
-    if(!isDesignatedEmployeeAccount()||role!=="employee_manager")throw new Error("غير مصرح بإنشاء حسابات الموظفين.");
+    if(!isHrManager())throw new Error("غير مصرح بإنشاء حسابات الموظفين.");
     const payload={full_name:form.elements.full_name.value.trim(),phone:normalizeEgyptPhone(form.elements.phone.value.trim()),password:form.elements.password.value,monthly_salary:Number(form.elements.monthly_salary.value)};
     if(payload.full_name.length<2||!payload.phone||payload.password.length<8||!Number.isFinite(payload.monthly_salary)||payload.monthly_salary<0)throw new Error("أكمل الاسم ورقم الهاتف المصري وكلمة مرور من 8 أحرف على الأقل والراتب بصورة صحيحة.");
     const result=await db.functions.invoke("hr-create-employee",{body:payload});
     if(result.error)throw new Error(result.data&&result.data.error||result.error.message||"تعذر إنشاء حساب الموظف.");
+    await hrAudit('إنشاء حساب موظف','hr_employee_profiles',payload.phone,{full_name:payload.full_name});
     await loadStaff();await loadHrData();render();
     toast("تم إنشاء حساب الموظف برقم الهاتف وكلمة المرور وربطه بملف الموارد البشرية.","success");
   }
   async function closeHrEmployeeMonth(userId){
-    if(!isDesignatedEmployeeAccount()||role!=="employee_manager")throw new Error("غير مصرح بتقفيل الرواتب.");
+    if(!isHrManager())throw new Error("غير مصرح بتقفيل الرواتب.");
     const monthKey=hrSelectedMonth||cairoMonthKey();
     const periodMonth=monthKey+"-01";
     const profile=hrProfiles.find(p=>String(p.user_id)===String(userId));
@@ -2266,18 +2313,24 @@
     const salary=hrSalarySettings.find(x=>String(x.user_id||"")===String(userId))||hrSalarySettings.find(x=>String(x.employee_name).trim()===String(profile.full_name).trim());
     if(!salary)throw new Error("اربط راتب الموظف بحسابه أولًا من ملف الموظف.");
     const stats=employeeMonthStats(userId,monthKey);
-    const proposed=Math.round(stats.lateMinutes*(Number(salary.monthly_salary)/30/8/60)*100)/100;
-    const payload={user_id:userId,period_month:periodMonth,employee_name:profile.full_name,monthly_salary:Number(salary.monthly_salary),attendance_days:stats.attendanceDays,late_days:stats.lateDays,late_minutes:stats.lateMinutes,incomplete_checkout_days:stats.incompleteCheckoutDays,proposed_deduction:proposed,suggested_net_salary:Math.max(0,Number(salary.monthly_salary)-proposed),status:"closed",closed_by:session.user.id,notes:"تقفيل محسوب من سجلات الحضور المسجلة فقط؛ لا يتضمن غيابًا غير مثبت ولا يطبق خصمًا تلقائيًا."};
+    const lateDeduction=Math.round(stats.lateMinutes*(Number(salary.monthly_salary)/30/8/60)*100)/100;
+    const adjustments=hrPayrollEntries.filter(e=>String(e.user_id)===String(userId)&&String(e.period_month).slice(0,7)===monthKey&&['approved','paid'].includes(e.status));
+    const bonus=adjustments.filter(e=>e.entry_type==='bonus').reduce((n,e)=>n+Number(e.amount||0),0);
+    const otherDeductions=adjustments.filter(e=>['deduction','advance','advance_repayment'].includes(e.entry_type)).reduce((n,e)=>n+Number(e.amount||0),0);
+    const proposed=lateDeduction+otherDeductions;
+    const payload={user_id:userId,period_month:periodMonth,employee_name:profile.full_name,monthly_salary:Number(salary.monthly_salary),attendance_days:stats.attendanceDays,late_days:stats.lateDays,late_minutes:stats.lateMinutes,incomplete_checkout_days:stats.incompleteCheckoutDays,proposed_deduction:proposed,suggested_net_salary:Math.max(0,Number(salary.monthly_salary)-proposed+bonus),status:"closed",closed_by:session.user.id,notes:"تقفيل مقترح يشمل التأخير والسلف والخصومات والمكافآت المعتمدة؛ لا ينفذ أي صرف أو خصم تلقائيًا."};
     const result=await db.from("hr_payroll_closures").insert(payload);
     if(result.error){if(result.error.code==="23505")throw new Error("تم تقفيل هذا الشهر لهذا الموظف بالفعل.");throw result.error;}
+    await hrAudit('تقفيل راتب شهري','hr_payroll_closures',userId,{period_month:periodMonth,proposed_deduction:proposed});
     await loadHrData();render();toast("تم تقفيل شهر "+monthKey+" للموظف "+profile.full_name+" دون تطبيق خصومات.","success");
   }
   async function reviewHrLeave(id,status){
-    if(!isDesignatedEmployeeAccount()||!["approved","rejected"].includes(status))return;
+    if(!isHrManager()||!["approved","rejected"].includes(status))return;
     const row=hrLeaveRequests.find(x=>String(x.id)===String(id));if(!row||row.status!=="pending")return;
     const note=prompt("ملاحظة الإدارة (اختياري):",row.manager_note||"");if(note===null)return;
     const result=await db.from("hr_leave_requests").update({status,manager_note:note.trim(),reviewed_by:session.user.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
     if(result.error)throw result.error;
+    await hrAudit(status==='approved'?'اعتماد طلب إجازة':'رفض طلب إجازة','hr_leave_requests',id,{status,manager_note:note.trim()});
     await loadHrData();render();toast(status==="approved"?"تم اعتماد الإجازة.":"تم رفض طلب الإجازة.","success");
   }
   async function employeeClock(action) {
@@ -2461,7 +2514,7 @@
 
   function render() {
     if (role !== "admin" && role !== "employee_manager") return;
-    if (role === "employee_manager" && !(["staff","requests"].includes(currentView) || (isDesignatedEmployeeAccount() && ["attendance","employeeCustomers","hr"].includes(currentView)))) currentView = "staff";
+    if (role === "employee_manager" && !(["staff","requests","hr"].includes(currentView) || (isDesignatedEmployeeAccount() && ["attendance","employeeCustomers"].includes(currentView)))) currentView = "staff";
     const host = $("mainContent");
     if (currentView === "overview") host.innerHTML = renderOverview();
     else if (currentView === "cars") host.innerHTML = renderCarsManagement();
@@ -2480,7 +2533,7 @@
     else if (currentView === "staff") host.innerHTML = renderStaffPage();
     else if (currentView === "attendance" && isDesignatedEmployeeAccount()) host.innerHTML = renderEmployeeAttendance();
     else if (currentView === "employeeCustomers" && isDesignatedEmployeeAccount()) host.innerHTML = renderEmployeeCustomers();
-    else if (currentView === "hr" && isDesignatedEmployeeAccount()) host.innerHTML = renderHrPage();
+    else if (currentView === "hr" && isHrManager()) host.innerHTML = renderHrPage();
     else if (currentView === "reports") host.innerHTML = renderReports();
     else if (currentView === "monthlyClosing") host.innerHTML = renderMonthlyClosing();
     else if (currentView === "yearlyClosing") host.innerHTML = renderYearlyClosing();
@@ -3119,6 +3172,7 @@
   document.querySelectorAll(".language-select").forEach(select=>select.addEventListener("change",()=>setLanguage(select.value)));
   $("employeeLogoutBtn").addEventListener("click",logout);
   $("employeeShell").addEventListener("click",async(event)=>{
+    const taskButton=event.target.closest('[data-employee-task]');if(taskButton){try{await setEmployeeTaskStatus(taskButton.dataset.employeeTask,taskButton.dataset.status);}catch(error){toast(error.message||'تعذر تحديث المهمة.','error');}return;}
     const btn=event.target.closest("[data-action]");
     if(!btn)return;
     const action=btn.dataset.action;
@@ -3178,6 +3232,10 @@
       event.preventDefault();const submit=event.target.querySelector("button[type=submit]");if(submit)submit.disabled=true;
       try{await saveHrProfile(event.target);}catch(error){toast(error.message||"تعذر حفظ ملف الموظف.","error");}finally{if(submit)submit.disabled=false;}
     }
+    if(event.target && event.target.id==="hrDocumentForm"){event.preventDefault();try{await hrUploadDocument(event.target);event.target.reset();}catch(e){toast(e.message||'تعذر رفع المستند.','error');}}
+    if(event.target && event.target.id==="hrPayrollEntryForm"){event.preventDefault();try{await hrSavePayrollEntry(event.target);event.target.reset();}catch(e){toast(e.message||'تعذر حفظ بند الراتب.','error');}}
+    if(event.target && event.target.id==="hrTaskForm"){event.preventDefault();try{await hrSaveTask(event.target);event.target.reset();}catch(e){toast(e.message||'تعذر إسناد المهمة.','error');}}
+    if(event.target && event.target.id==="hrReviewForm"){event.preventDefault();try{await hrSaveReview(event.target);event.target.reset();}catch(e){toast(e.message||'تعذر حفظ التقييم.','error');}}
     if(event.target && event.target.id==="hrCreateEmployeeForm"){
       event.preventDefault();const form=event.target,submit=form.querySelector("button[type=submit]");if(submit)submit.disabled=true;
       try{await createHrEmployee(form);form.reset();}catch(error){toast(error.message||"تعذر إنشاء حساب الموظف.","error");}finally{if(submit)submit.disabled=false;}
@@ -3210,9 +3268,14 @@
     const btn=event.target.closest("[data-action]");
     if(!btn)return;
     const action=btn.dataset.action;
-    if(isDesignatedEmployeeAccount() && role==="employee_manager"){
+    if(role==="employee_manager"){
       try{
         if(action==="refresh-hr"){await loadHrData();render();toast("تم تحديث بيانات الموارد البشرية.","success");return;}
+        if(action==='hr-doc-open'){const d=hrDocuments.find(x=>String(x.id)===String(btn.dataset.id));if(d){const u=await db.storage.from('hr-employee-documents').createSignedUrl(d.file_path,120);if(u.error)throw u.error;window.open(u.data.signedUrl,'_blank','noopener');}return;}
+        if(action==='hr-doc-delete'){const d=hrDocuments.find(x=>String(x.id)===String(btn.dataset.id));if(!d||!confirm('هل أنت متأكد من حذف المستند؟'))return;const q=await db.from('hr_employee_documents').delete().eq('id',d.id);if(q.error)throw q.error;await db.storage.from('hr-employee-documents').remove([d.file_path]);await loadHrData();render();return;}
+        if(action==='hr-task-status'){const q=await db.from('hr_tasks').update({status:btn.dataset.status,updated_at:new Date().toISOString(),completed_at:btn.dataset.status==='completed'?new Date().toISOString():null}).eq('id',btn.dataset.id);if(q.error)throw q.error;await hrAudit('تحديث حالة مهمة','hr_tasks',btn.dataset.id,{status:btn.dataset.status});await loadHrData();render();return;}
+        if(action==='hr-export-excel'){hrExportExcel();return;}
+        if(action==='hr-export-pdf'){hrExportPdf();return;}
         if(action==="close-employee-month"){await closeHrEmployeeMonth(btn.dataset.userId);return;}
         if(action==="review-hr-leave"){await reviewHrLeave(btn.dataset.id,btn.dataset.status);return;}
         if(action==="edit-hr-profile"){const p=hrProfiles.find(x=>String(x.user_id)===String(btn.dataset.id));const form=$("hrProfileForm");if(p&&form){Object.entries(p).forEach(([k,v])=>{if(form.elements[k])form.elements[k].value=v==null?"":v;});const salary=hrSalarySettings.find(x=>String(x.user_id||"")===String(p.user_id))||hrSalarySettings.find(x=>String(x.employee_name).trim()===String(p.full_name).trim());if(form.elements.monthly_salary)form.elements.monthly_salary.value=salary?salary.monthly_salary:"";form.scrollIntoView({behavior:"smooth",block:"center"});}return;}
@@ -3286,7 +3349,7 @@
     else if(action==="customer-back"){selectedCustomer="";render();}
     else if(action==="save-reconciliation")await saveCashReconciliation();
     else if(action==="go-view"){
-      if(role!=="admin" && !(role==="employee_manager" && (["staff","requests"].includes(btn.dataset.view) || (isDesignatedEmployeeAccount() && ["attendance","employeeCustomers"].includes(btn.dataset.view)))))return;
+      if(role!=="admin" && !(role==="employee_manager" && (["staff","requests","hr"].includes(btn.dataset.view) || (isDesignatedEmployeeAccount() && ["attendance","employeeCustomers"].includes(btn.dataset.view)))))return;
       currentView=btn.dataset.view||"overview";
       $("globalSearch").value="";
       render();
