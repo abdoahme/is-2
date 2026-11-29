@@ -7,7 +7,7 @@ function supaHeaders(token, extra) {
   return Object.assign({apikey:SUPABASE_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json"},extra||{});
 }
 async function verifyUser(req) {
-  const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!token)throw Object.assign(new Error("يلزم تسجيل الدخول."),{status:401});
   const userResponse=await fetch(SUPABASE_URL+"/auth/v1/user",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+token}});
   if(!userResponse.ok)throw Object.assign(new Error("جلسة الدخول غير صالحة."),{status:401});
