@@ -207,7 +207,7 @@
   let state = emptyState();
   let recordId = null;
   let requests = [];
-  let staffRows = [];
+  let staffRows = [];\n  let employeeAttendanceRows = [];\n  let employeeCustomerRows = [];
   let aiConversation = [];
   let financialTransactions = [];
   let cashReconciliations = [];
@@ -2027,7 +2027,72 @@
       (rows.length ? '<div class="data-list">' + rows.map(r=>'<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">' + esc(r.description) + '</div><div class="data-card-sub">' + dateText(r.expense_date) + ' · ' + "طلب من حساب موظف" + '</div></div>' + badge(r.status==="recorded"?"تم التسجيل":"بانتظار الاعتماد",r.status==="recorded"?"ok":"warn") + '</div><div class="data-card-grid"><div class="data-cell"><span>المبلغ</span><strong>' + money(r.amount) + '</strong></div><div class="data-cell"><span>نوع المصروف</span><strong>مستلزمات</strong></div><div class="data-cell"><span>تاريخ الإرسال</span><strong>' + dateText(String(r.created_at||"").slice(0,10)) + '</strong></div><div class="data-cell"><span>الحالة</span><strong>' + esc(r.status) + '</strong></div></div><div class="card-actions">' + (r.status==="pending" ? '<button class="btn btn-primary btn-small" data-action="record-request" data-id="' + esc(r.id) + '">اعتماد وإضافة للمصروفات</button><button class="btn btn-danger btn-small" data-action="delete-request" data-id="' + esc(r.id) + '">رفض وحذف</button>' : badge("تمت إضافته إلى المصروفات","ok")) + '</div></article>').join("") + '</div>' : empty("لا توجد طلبات مصروفات."));
   }
 
-  function renderStaffPage() {
+
+  function isDesignatedEmployeeAccount() {
+    return Boolean(session && session.user && String(session.user.email||"").toLowerCase()==="aa01028111@gmail.com");
+  }
+  async function loadEmployeeAttendance() {
+    const result=await db.from("employee_attendance").select("id,attendance_date,clock_in_at,clock_out_at").eq("user_id",session.user.id).order("attendance_date",{ascending:false}).limit(30);
+    if(result.error)throw result.error;
+    employeeAttendanceRows=result.data||[];
+  }
+  async function loadEmployeeCustomers() {
+    const result=await db.from("employee_customer_records").select("id,full_name,phone,id_image_path,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false});
+    if(result.error)throw result.error;
+    employeeCustomerRows=await Promise.all((result.data||[]).map(async row=>{
+      if(!row.id_image_path)return Object.assign({},row,{signed_image_url:""});
+      const signed=await db.storage.from("employee-id-documents").createSignedUrl(row.id_image_path,90);
+      return Object.assign({},row,{signed_image_url:signed.error?"":signed.data.signedUrl});
+    }));
+  }
+  function renderEmployeeAttendance() {
+    const todayDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const todayRow=employeeAttendanceRows.find(row=>row.attendance_date===todayDate);
+    const history=employeeAttendanceRows.map(row=>'<article class="data-card"><div class="data-card-head"><strong>'+dateText(row.attendance_date)+'</strong>'+badge(row.clock_out_at?"انصرف":"حضور مسجل",row.clock_out_at?"ok":"warn")+'</div><div class="data-card-grid"><div class="data-cell"><span>وقت الحضور</span><strong>'+ (row.clock_in_at?new Date(row.clock_in_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"—")+'</strong></div><div class="data-cell"><span>وقت الانصراف</span><strong>'+(row.clock_out_at?new Date(row.clock_out_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"لم يسجل بعد")+'</strong></div></div></article>').join("");
+    return heading("الحضور والانصراف","تسجيل وقت الحضور والانصراف باستخدام توقيت خادم قاعدة البيانات.",'<button class="btn btn-outline btn-small" data-action="refresh-attendance">تحديث</button>')+
+      '<section class="panel"><div class="data-card-head"><div><p class="eyebrow">تسجيل اليوم</p><h3>'+todayDate+'</h3><p class="muted">الوقت يُحفظ من الخادم وليس من ساعة الجهاز.</p></div>'+badge(todayRow?(todayRow.clock_out_at?"تم الانصراف":"تم تسجيل الحضور"):"لم يسجل اليوم",todayRow&&todayRow.clock_out_at?"ok":(todayRow?"warn":""))+'</div><div class="card-actions">'+(todayRow?(todayRow.clock_out_at?'<button class="btn btn-outline" disabled>تم تسجيل الانصراف اليوم</button>':'<button class="btn btn-danger" data-action="clock-out">تسجيل الانصراف</button>'):'<button class="btn btn-primary" data-action="clock-in">تسجيل الحضور</button>')+'</div></section>'+
+      '<section class="section-gap"><h3>سجل آخر 30 يومًا</h3>'+(history?'<div class="data-list">'+history+'</div>':empty("لا توجد سجلات حضور حتى الآن."))+'</section>';
+  }
+  function renderEmployeeCustomers() {
+    const cards=employeeCustomerRows.map(row=>'<article class="data-card"><div class="data-card-head"><div><strong>'+esc(row.full_name)+'</strong><div class="data-card-sub" dir="ltr">'+esc(row.phone)+'</div></div><button class="btn btn-danger btn-small" data-action="delete-employee-customer" data-id="'+esc(row.id)+'">حذف</button></div>'+(row.signed_image_url?'<a href="'+esc(row.signed_image_url)+'" target="_blank" rel="noopener"><img class="customer-id-scan" src="'+esc(row.signed_image_url)+'" alt="صورة بطاقة العميل"></a>':'<p class="muted">لا توجد صورة بطاقة مرفقة.</p>')+'</article>').join("");
+    return heading("ملفات العملاء","حفظ الاسم ورقم الهاتف وصورة البطاقة في مساحة خاصة بهذا الحساب.",'<button class="btn btn-outline btn-small" data-action="refresh-employee-customers">تحديث</button>')+
+      '<section class="panel"><form id="employeeCustomerForm" class="form-stack"><label>اسم العميل<input name="full_name" type="text" minlength="2" maxlength="160" required></label><label>رقم الهاتف<input name="phone" type="tel" inputmode="tel" maxlength="30" required dir="ltr" placeholder="01xxxxxxxxx"></label><label>صورة البطاقة الشخصية<input name="id_image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><span class="field-hint">على الهاتف يمكن فتح الكاميرا الخلفية لالتقاط صورة البطاقة. الحد الأقصى 10 ميجابايت.</span></label><button class="btn btn-primary" type="submit">حفظ ملف العميل</button></form></section>'+
+      '<section class="section-gap"><h3>العملاء المحفوظون ('+employeeCustomerRows.length+')</h3>'+(cards?'<div class="data-list">'+cards+'</div>':empty("لا توجد ملفات عملاء محفوظة."))+'</section>';
+  }
+  async function saveEmployeeCustomer(form) {
+    if(!isDesignatedEmployeeAccount()||role!=="employee_manager")throw new Error("غير مصرح بهذا القسم.");
+    const fullName=String(form.elements.full_name.value||"").trim(), phone=String(form.elements.phone.value||"").trim();
+    const file=form.elements.id_image.files&&form.elements.id_image.files[0];
+    if(fullName.length<2||phone.length<6)throw new Error("أدخل اسمًا ورقم هاتف صحيحين.");
+    let imagePath=null;
+    if(file){
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024)throw new Error("صيغة الصورة غير مدعومة أو حجمها أكبر من 10 ميجابايت.");
+      const ext=file.type==="image/png"?"png":(file.type==="image/webp"?"webp":"jpg");
+      imagePath=session.user.id+"/"+crypto.randomUUID()+"."+ext;
+      const uploaded=await db.storage.from("employee-id-documents").upload(imagePath,file,{contentType:file.type,upsert:false});
+      if(uploaded.error)throw uploaded.error;
+    }
+    const inserted=await db.from("employee_customer_records").insert({user_id:session.user.id,full_name:fullName,phone,id_image_path:imagePath}).select("id").single();
+    if(inserted.error){if(imagePath)await db.storage.from("employee-id-documents").remove([imagePath]);throw inserted.error;}
+    await loadEmployeeCustomers();render();toast("تم حفظ ملف العميل بصورة خاصة.","success");
+  }
+  async function deleteEmployeeCustomer(id) {
+    if(!isDesignatedEmployeeAccount())return;
+    const row=employeeCustomerRows.find(item=>String(item.id)===String(id));
+    if(!row||!confirm("هل أنت متأكد من حذف ملف العميل وصورة البطاقة؟"))return;
+    const removed=await db.from("employee_customer_records").delete().eq("id",id);
+    if(removed.error){toast("تعذر حذف الملف: "+removed.error.message,"error");return;}
+    if(row.id_image_path)await db.storage.from("employee-id-documents").remove([row.id_image_path]);
+    await loadEmployeeCustomers();render();toast("تم حذف ملف العميل.","success");
+  }
+  async function employeeClock(action) {
+    if(!isDesignatedEmployeeAccount())throw new Error("غير مصرح بهذا الإجراء.");
+    const result=await db.rpc(action==="in"?"employee_clock_in":"employee_clock_out");
+    if(result.error)throw result.error;
+    await loadEmployeeAttendance();render();
+    toast(action==="in"?"تم تسجيل الحضور بوقت الخادم.":"تم تسجيل الانصراف بوقت الخادم.","success");
+  }
+\n  function renderStaffPage() {
     const active=staffRows.filter(item=>item.role==="user").length;
     const suspended=staffRows.filter(item=>item.role==="suspended").length;
     const cards=staffRows.map(item=>{
@@ -2201,7 +2266,7 @@
 
   function render() {
     if (role !== "admin" && role !== "employee_manager") return;
-    if (role === "employee_manager" && !["staff","requests"].includes(currentView)) currentView = "staff";
+    if (role === "employee_manager" && !(["staff","requests"].includes(currentView) || (isDesignatedEmployeeAccount() && ["attendance","employeeCustomers"].includes(currentView)))) currentView = "staff";
     const host = $("mainContent");
     if (currentView === "overview") host.innerHTML = renderOverview();
     else if (currentView === "cars") host.innerHTML = renderCarsManagement();
@@ -2217,7 +2282,7 @@
     else if (currentView === "audit") host.innerHTML = renderAudit();
     else if (currentView === "backups") host.innerHTML = renderBackups();
     else if (currentView === "management") host.innerHTML = renderManagementPage();
-    else if (currentView === "staff") host.innerHTML = renderStaffPage();
+    else if (currentView === "staff") host.innerHTML = renderStaffPage();\n    else if (currentView === "attendance" && isDesignatedEmployeeAccount()) host.innerHTML = renderEmployeeAttendance();\n    else if (currentView === "employeeCustomers" && isDesignatedEmployeeAccount()) host.innerHTML = renderEmployeeCustomers();
     else if (currentView === "reports") host.innerHTML = renderReports();
     else if (currentView === "monthlyClosing") host.innerHTML = renderMonthlyClosing();
     else if (currentView === "yearlyClosing") host.innerHTML = renderYearlyClosing();
