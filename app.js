@@ -207,7 +207,8 @@
   let state = emptyState();
   let recordId = null;
   let requests = [];
-  let staffRows = [];\n  let employeeAttendanceRows = [];\n  let employeeCustomerRows = [];
+  let staffRows = [];
+  let employeeAttendanceRows = [];\n  let employeeCustomerRows = [];
   let aiConversation = [];
   let financialTransactions = [];
   let cashReconciliations = [];
@@ -2287,7 +2288,9 @@
     else if (currentView === "audit") host.innerHTML = renderAudit();
     else if (currentView === "backups") host.innerHTML = renderBackups();
     else if (currentView === "management") host.innerHTML = renderManagementPage();
-    else if (currentView === "staff") host.innerHTML = renderStaffPage();\n    else if (currentView === "attendance" && isDesignatedEmployeeAccount()) host.innerHTML = renderEmployeeAttendance();\n    else if (currentView === "employeeCustomers" && isDesignatedEmployeeAccount()) host.innerHTML = renderEmployeeCustomers();
+    else if (currentView === "staff") host.innerHTML = renderStaffPage();
+    else if (currentView === "attendance" && isDesignatedEmployeeAccount()) host.innerHTML = renderEmployeeAttendance();
+    else if (currentView === "employeeCustomers" && isDesignatedEmployeeAccount()) host.innerHTML = renderEmployeeCustomers();
     else if (currentView === "reports") host.innerHTML = renderReports();
     else if (currentView === "monthlyClosing") host.innerHTML = renderMonthlyClosing();
     else if (currentView === "yearlyClosing") host.innerHTML = renderYearlyClosing();
