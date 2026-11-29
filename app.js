@@ -422,6 +422,7 @@
         render();
       } else if (role === "user") {
         await loadEmployeeAttendance();
+        await loadEmployeePortalHrData();
         $("bootScreen").hidden = true;
         $("appShell").hidden = true;
         $("employeeShell").hidden = false;
@@ -2077,6 +2078,17 @@
     });
     return {rows,attendanceDays:rows.length,lateMinutes,lateDays,incompleteCheckoutDays};
   }
+  async function loadEmployeePortalHrData(){
+    const [p,s,e,t,r]=await Promise.all([
+      db.from('hr_employee_profiles').select('full_name,department,job_title,hire_date').eq('user_id',session.user.id).maybeSingle(),
+      db.from('hr_salary_settings').select('monthly_salary').eq('user_id',session.user.id).maybeSingle(),
+      db.from('hr_payroll_entries').select('period_month,entry_type,amount,description,status').eq('user_id',session.user.id).neq('status','cancelled').order('effective_date',{ascending:false}).limit(50),
+      db.from('hr_tasks').select('id,title,description,due_date,status').eq('assigned_to',session.user.id).order('due_date').limit(50),
+      db.from('hr_performance_reviews').select('review_period,score,strengths,improvement_areas,goals').eq('user_id',session.user.id).order('review_period',{ascending:false}).limit(12)
+    ]);for(const x of [p,s,e,t,r])if(x.error)throw x.error;employeePortalHr={profile:p.data,salary:s.data,entries:e.data||[],tasks:t.data||[],reviews:r.data||[]};
+  }
+  function renderEmployeeHrPortal(){const host=$('employeeHrPortal');if(!host)return;const p=employeePortalHr.profile;host.innerHTML='<section class="panel section-gap"><h2>ملفي الوظيفي</h2>'+(p?'<p><strong>'+esc(p.full_name)+'</strong> · '+esc(p.department||'—')+' · '+esc(p.job_title||'—')+'</p>':'<p class="muted">لا يوجد ملف وظيفي مرتبط.</p>')+'<h3>مستحقاتي</h3><p>الراتب الشهري: '+(employeePortalHr.salary?money(employeePortalHr.salary.monthly_salary):'غير محدد')+'</p><div class="summary-list">'+employeePortalHr.entries.map(e=>'<div class="summary-line"><span>'+esc(e.entry_type)+' · '+esc(String(e.period_month).slice(0,7))+' · '+esc(e.description||'')+'</span><strong>'+money(e.amount)+'</strong></div>').join('')+'</div></section><section class="panel section-gap"><h2>مهامي</h2><div class="data-list">'+employeePortalHr.tasks.map(t=>'<article class="data-card"><strong>'+esc(t.title)+'</strong><p>'+esc(t.description||'')+' · '+dateText(t.due_date)+' · '+esc(t.status)+'</p>'+(t.status!=='completed'?'<button class="btn btn-outline btn-small" data-employee-task="'+esc(t.id)+'" data-status="'+(t.status==='pending'?'in_progress':'completed')+'">'+(t.status==='pending'?'بدء المهمة':'إنهاء المهمة')+'</button>':'')+'</article>').join('')+'</div><h3>تقييماتي</h3><div class="data-list">'+employeePortalHr.reviews.map(x=>'<article class="data-card"><strong>'+esc(String(x.review_period).slice(0,7))+' · '+esc(x.score)+'/100</strong><p>'+esc(x.strengths||'')+' · '+esc(x.improvement_areas||'')+' · '+esc(x.goals||'')+'</p></article>').join('')+'</div></section>';}
+  async function setEmployeeTaskStatus(id,status){const q=await db.rpc('hr_employee_update_task_status',{p_task_id:id,p_status:status});if(q.error)throw q.error;await loadEmployeePortalHrData();renderEmployeeHrPortal();toast('تم تحديث حالة المهمة.','success');}
   function renderEmployeePortal(){
     const todayDate=cairoToday();
     const row=employeeAttendanceRows.find(item=>item.attendance_date===todayDate);
@@ -2084,6 +2096,7 @@
     const work=$("employeeWorkArea");
     if(!gate||!work)return;
     work.hidden=!row;
+    renderEmployeeHrPortal();
     const time=row&&row.clock_in_at?new Date(row.clock_in_at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Cairo"}):"";
     gate.innerHTML='<section class="panel"><div class="data-card-head"><div><p class="eyebrow">الحضور اليومي</p><h2>'+todayDate+'</h2><p class="muted">يجب تسجيل الحضور من شبكة المعرض المعتمدة قبل استخدام بوابة الموظف.</p></div>'+badge(row?(row.clock_out_at?"تم تسجيل الحضور والانصراف":"تم تسجيل الحضور"):"بانتظار تسجيل الحضور",row?"ok":"gold")+'</div>'+(row?'<p class="form-feedback">وقت تسجيل الحضور: <strong>'+esc(time)+'</strong></p>'+(row.clock_out_at?'<p class="muted">تم تسجيل الانصراف لهذا اليوم.</p>':'<button class="btn btn-outline" data-action="employee-clock-out">تسجيل الانصراف</button>'):'<p class="panel-note">لن تظهر طلبات المصروفات والإجازات قبل نجاح التحقق من شبكة المعرض وتسجيل الحضور.</p><button class="btn btn-primary btn-wide" data-action="employee-clock-in">تسجيل الحضور الآن</button>')+'</section>';
   }
@@ -3144,6 +3157,7 @@
   document.querySelectorAll(".language-select").forEach(select=>select.addEventListener("change",()=>setLanguage(select.value)));
   $("employeeLogoutBtn").addEventListener("click",logout);
   $("employeeShell").addEventListener("click",async(event)=>{
+    const taskButton=event.target.closest('[data-employee-task]');if(taskButton){try{await setEmployeeTaskStatus(taskButton.dataset.employeeTask,taskButton.dataset.status);}catch(error){toast(error.message||'تعذر تحديث المهمة.','error');}return;}
     const btn=event.target.closest("[data-action]");
     if(!btn)return;
     const action=btn.dataset.action;
