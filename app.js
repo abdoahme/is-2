@@ -2098,7 +2098,7 @@
     await loadEmployeeAttendance();render();
     toast(action==="in"?"تم تسجيل الحضور بوقت الخادم.":"تم تسجيل الانصراف بوقت الخادم.","success");
   }
-\n  function renderStaffPage() {
+  function renderStaffPage() {
     const active=staffRows.filter(item=>item.role==="user").length;
     const suspended=staffRows.filter(item=>item.role==="suspended").length;
     const cards=staffRows.map(item=>{
