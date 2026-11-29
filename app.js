@@ -902,7 +902,9 @@
     const managerViews = ["staff","requests"];
     if (activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "aa01028111@gmail.com") managerViews.push("attendance","employeeCustomers");
     document.querySelectorAll(".nav-btn[data-view]").forEach(button => {
-      button.hidden = activeRole === "employee_manager" && !managerViews.includes(button.dataset.view);
+      const designatedOnly = ["attendance","employeeCustomers"].includes(button.dataset.view);
+      const isDesignated = activeRole === "employee_manager" && session && String(session.user.email||"").toLowerCase() === "aa01028111@gmail.com";
+      button.hidden = designatedOnly ? !isDesignated : (activeRole === "employee_manager" && !managerViews.includes(button.dataset.view));
     });
     document.querySelectorAll(".nav-group").forEach(group => {
       group.hidden = !group.querySelector(".nav-btn[data-view]:not([hidden])");
