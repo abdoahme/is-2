@@ -1830,26 +1830,45 @@
       const days=Math.round((new Date(item.dueDate+"T00:00:00")-new Date(now+"T00:00:00"))/86400000);
       return Object.assign({days,kind:"debt"},item);
     });
-    const carDue=(state.cars||[]).filter(car=>isSoldCar(car)&&carRemaining(car)>0&&car.nextDueDate).map(car=>{
-      const days=Math.round((new Date(car.nextDueDate+"T00:00:00")-new Date(now+"T00:00:00"))/86400000);
-      return {id:car.id,kind:"car",partyName:car.customer||"عميل غير محدد",description:car.model||"سيارة",dueDate:car.nextDueDate,totalAmount:car.salePrice,paidAmount:carPaid(car),remaining:carRemaining(car),phone:car.phone,days};
+    const carDue=[];
+    const withoutDue=[];
+    (state.cars||[]).filter(isSoldCar).forEach(car=>{
+      const schedule=Array.isArray(car.installments)?car.installments:[];
+      if(!schedule.length){
+        if(carRemaining(car)>0&&car.nextDueDate){
+          const days=Math.round((new Date(car.nextDueDate+"T00:00:00")-new Date(now+"T00:00:00"))/86400000);
+          carDue.push({id:car.id,kind:"car",partyName:car.customer||"عميل غير محدد",description:car.model||"سيارة",dueDate:car.nextDueDate,totalAmount:car.salePrice,paidAmount:carPaid(car),remaining:carRemaining(car),phone:car.phone,days});
+        }else if(carRemaining(car)>0)withoutDue.push({car,amount:carRemaining(car)});
+        return;
+      }
+      let paidForSchedule=Math.max(0,carPaid(car)-amount(car.saleInitialPayment));
+      schedule.forEach((entry,index)=>{
+        const installmentAmount=amount(entry&&entry.amount);
+        const allocated=Math.min(installmentAmount,paidForSchedule);
+        paidForSchedule=Math.max(0,paidForSchedule-allocated);
+        const remaining=Math.max(0,installmentAmount-allocated);
+        const dueDate=String(entry&&entry.dueDate||"");
+        if(remaining<=0)return;
+        if(!dueDate){withoutDue.push({car,amount:remaining,index:index+1});return;}
+        const days=Math.round((new Date(dueDate+"T00:00:00")-new Date(now+"T00:00:00"))/86400000);
+        carDue.push({id:car.id,kind:"car",partyName:car.customer||"عميل غير محدد",description:(car.model||"سيارة")+" · الدفعة "+(index+1),dueDate,totalAmount:installmentAmount,paidAmount:allocated,remaining,phone:car.phone,days});
+      });
     });
     const due=debtDue.concat(carDue).sort((a,b)=>a.days-b.days);
     const overdue=due.filter(item=>item.days<0);
     const soon=due.filter(item=>item.days>=0&&item.days<=7);
     const later=due.filter(item=>item.days>7);
     const renderList=list=>list.length?'<div class="data-list">'+list.map(item=>{
-      const remaining=item.kind==="car"?carRemaining(item):debtRemaining(item);
+      const remaining=item.remaining!=null?item.remaining:(item.kind==="car"?carRemaining(item):debtRemaining(item));
       const collection=item.kind==="car"?"cars":"debts";
-      return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(item.partyName||"جهة غير محددة")+'</div><div class="data-card-sub">'+esc(item.description||"ذمة / قسط")+' · '+dateText(item.dueDate)+' · '+(item.kind==="car"?"قسط سيارة":"ذمة")+'</div></div>'+badge(item.days<0?"متأخر "+Math.abs(item.days)+" يوم":(item.days===0?"مستحق اليوم":"خلال "+item.days+" يوم"),item.days<0?"warn":"gold")+'</div><div class="data-card-grid"><div class="data-cell"><span>الإجمالي</span><strong>'+money(item.totalAmount)+'</strong></div><div class="data-cell"><span>المسدد</span><strong class="positive">'+money(item.kind==="car"?carPaid(item):item.paidAmount)+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="negative">'+money(remaining)+'</strong></div><div class="data-cell"><span>الهاتف</span><strong>'+esc(item.phone||"—")+'</strong></div></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit" data-collection="'+collection+'" data-id="'+esc(item.id)+'">فتح السجل</button></div></article>';
+      return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(item.partyName||"جهة غير محددة")+'</div><div class="data-card-sub">'+esc(item.description||"ذمة / قسط")+' · '+dateText(item.dueDate)+' · '+(item.kind==="car"?"قسط سيارة":"ذمة")+'</div></div>'+badge(item.days<0?"متأخر "+Math.abs(item.days)+" يوم":(item.days===0?"مستحق اليوم":"خلال "+item.days+" يوم"),item.days<0?"warn":"gold")+'</div><div class="data-card-grid"><div class="data-cell"><span>قيمة الدفعة</span><strong>'+money(item.totalAmount)+'</strong></div><div class="data-cell"><span>المسدد منها</span><strong class="positive">'+money(item.paidAmount||0)+'</strong></div><div class="data-cell"><span>المتبقي منها</span><strong class="negative">'+money(remaining)+'</strong></div><div class="data-cell"><span>الهاتف</span><strong>'+esc(item.phone||"—")+'</strong></div></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit" data-collection="'+collection+'" data-id="'+esc(item.id)+'">فتح السجل</button></div></article>';
     }).join("")+'</div>':empty("لا توجد استحقاقات في هذه المجموعة.");
-    const withoutDue=(state.cars||[]).filter(car=>isSoldCar(car)&&carRemaining(car)>0&&!car.nextDueDate);
     return heading("التنبيهات والاستحقاقات","الأقساط المتأخرة والقريبة، والأرصدة التي لا تحتوي على تاريخ استحقاق.",'<button class="btn btn-outline btn-small" data-action="print">طباعة</button>')+
-      '<div class="kpi-grid">'+kpi("أقساط متأخرة",overdue.length,"تجاوزت موعدها","red")+kpi("مستحقة خلال 7 أيام",soon.length,"تحتاج متابعة","gold")+kpi("مواعيد لاحقة",later.length,"بعد أكثر من أسبوع","blue")+kpi("أرصدة بلا موعد",withoutDue.length,"تحتاج جدولة","")+'</div>'+
+      '<div class="kpi-grid">'+kpi("أقساط متأخرة",overdue.length,"تجاوزت موعدها","red")+kpi("مستحقة خلال 7 أيام",soon.length,"تحتاج متابعة","gold")+kpi("مواعيد لاحقة",later.length,"بعد أكثر من أسبوع","blue")+kpi("دفعات بلا موعد",withoutDue.length,"تحتاج جدولة","")+'</div>'+
       '<section class="panel section-gap"><h3>متأخرة عن موعدها</h3>'+renderList(overdue)+'</section>'+
       '<section class="panel section-gap"><h3>مستحقة خلال أسبوع</h3>'+renderList(soon)+'</section>'+
       '<section class="panel section-gap"><h3>مواعيد قادمة</h3>'+renderList(later)+'</section>'+
-      '<section class="panel section-gap"><h3>سيارات لها رصيد بلا تاريخ استحقاق</h3>'+(withoutDue.length?'<div class="summary-list">'+withoutDue.map(car=>'<div class="summary-line"><span>'+esc(car.customer||"عميل غير محدد")+' · '+esc(car.model||"سيارة")+'</span><strong class="negative">'+money(carRemaining(car))+'</strong></div>').join("")+'</div>':empty("لا توجد أرصدة سيارات دون استحقاق."))+'</section>';
+      '<section class="panel section-gap"><h3>دفعات لها رصيد بلا تاريخ استحقاق</h3>'+(withoutDue.length?'<div class="summary-list">'+withoutDue.map(item=>'<div class="summary-line"><span>'+esc(item.car.customer||"عميل غير محدد")+' · '+esc(item.car.model||"سيارة")+(item.index?' · الدفعة '+item.index:'')+'</span><strong class="negative">'+money(item.amount)+'</strong></div>').join("")+'</div>':empty("لا توجد دفعات بلا تاريخ استحقاق."))+'</section>';
   }
 
   function renderAudit() {
@@ -2803,7 +2822,7 @@
       } else if (field.type === "installments") {
         const count=Math.max(0,Math.min(120,Number(value.installmentCount)||0));
         const installments=Array.isArray(value.installments)?value.installments:[];
-        control='<div class="installment-editor full" id="installmentEditor">'+Array.from({length:count},(_,index)=>'<label class="installment-row">الدفعة '+(index+1)+' (ج.م)<input type="number" data-installment-amount="'+index+'" min="0.01" step="0.01" dir="ltr" placeholder="مبلغ الدفعة '+(index+1)+'" value="'+(installments[index]&&installments[index].amount!=null?esc(installments[index].amount):'')+'"></label>').join('')+'<p class="panel-note">يجب أن يساوي مجموع الدفعات المبلغ المتبقي بعد الدفعة الأولى.</p></div>';
+        control='<div class="installment-editor full" id="installmentEditor">'+Array.from({length:count},(_,index)=>'<div class="installment-row"><strong>الدفعة '+(index+1)+'</strong><label>المبلغ (ج.م)<input type="number" data-installment-amount="'+index+'" min="0.01" step="0.01" dir="ltr" placeholder="مبلغ الدفعة '+(index+1)+'" value="'+(installments[index]&&installments[index].amount!=null?esc(installments[index].amount):'')+'" required></label><label>تاريخ الاستحقاق<input type="date" data-installment-date="'+index+'" value="'+(installments[index]&&installments[index].dueDate?esc(installments[index].dueDate):'')+'" required></label></div>').join('')+'<p class="panel-note">حدد مبلغ وتاريخ استحقاق لكل دفعة. سيظهر تنبيه تلقائي عند التأخر عن الموعد.</p></div>';
       } else if (field.type === "textarea") {
         control = '<textarea name="' + esc(field.key) + '" maxlength="1000">' + esc(val) + '</textarea>';
       } else {
@@ -2857,7 +2876,7 @@
       if(field.key==="partnerAllocations"||field.type==="installments")return;
       const raw=form.get(field.key);data[field.key]=field.type==="number"?num(raw):String(raw||"").trim();
     });
-    if(editorType==="carSale")data.installments=Array.from($("editorFields").querySelectorAll("[data-installment-amount]")).map(input=>({amount:num(input.value)}));
+    if(editorType==="carSale")data.installments=Array.from($("editorFields").querySelectorAll("[data-installment-amount]")).map(input=>{const index=input.dataset.installmentAmount;const date=$("editorFields").querySelector('[data-installment-date="'+index+'"]');return {amount:num(input.value),dueDate:date?date.value:""};});
     if(editorType==="carPurchase" || collection==="cars"){
       const allocations=[];
       const rows=Array.from($("editorFields").querySelectorAll("[data-partner-row]"));
@@ -2891,7 +2910,7 @@
         const count=Math.floor(amount(saleData.installmentCount));
         const installments=Array.isArray(saleData.installments)?saleData.installments:[];
         const total=installments.reduce((sum,entry)=>sum+amount(entry.amount),0);
-        if(count<1||count>120||installments.length!==count||installments.some(entry=>amount(entry.amount)<=0)){toast("حدد عدد الدفعات وأدخل مبلغًا صحيحًا لكل دفعة.","error");return;}
+        if(count<1||count>120||installments.length!==count||installments.some(entry=>amount(entry.amount)<=0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(entry.dueDate||"")))){toast("حدد عدد الدفعات وأدخل مبلغًا وتاريخ استحقاق صحيحًا لكل دفعة.","error");return;}
         if(Math.abs(total-remaining)>0.01){toast("مجموع الدفعات ("+money(total)+") يجب أن يساوي المبلغ المتبقي ("+money(remaining)+").","error");return;}
       }else{saleData.installmentCount=0;saleData.installments=[];}
       const merged=Object.assign({},selectedCar,saleData,{notes:data.notes||selectedCar.notes||""});
@@ -3388,8 +3407,8 @@
       const count=Math.max(0,Math.min(120,Math.floor(num(event.target.value))));
       const host=$("installmentEditor");
       if(host){
-        const previous=Array.from(host.querySelectorAll("[data-installment-amount]")).map(input=>input.value);
-        host.innerHTML=Array.from({length:count},(_,index)=>'<label class="installment-row">الدفعة '+(index+1)+' (ج.م)<input type="number" data-installment-amount="'+index+'" min="0.01" step="0.01" dir="ltr" placeholder="مبلغ الدفعة '+(index+1)+'" value="'+esc(previous[index]||"")+'"></label>').join('')+'<p class="panel-note">يجب أن يساوي مجموع الدفعات المبلغ المتبقي بعد الدفعة الأولى.</p>';
+        const previous=Array.from(host.querySelectorAll("[data-installment-amount]")).map(input=>({amount:input.value,dueDate:(host.querySelector('[data-installment-date="'+input.dataset.installmentAmount+'"]')||{}).value||""}));
+        host.innerHTML=Array.from({length:count},(_,index)=>'<div class="installment-row"><strong>الدفعة '+(index+1)+'</strong><label>المبلغ (ج.م)<input type="number" data-installment-amount="'+index+'" min="0.01" step="0.01" dir="ltr" placeholder="مبلغ الدفعة '+(index+1)+'" value="'+esc(previous[index]&&previous[index].amount||"")+'" required></label><label>تاريخ الاستحقاق<input type="date" data-installment-date="'+index+'" value="'+esc(previous[index]&&previous[index].dueDate||"")+'" required></label></div>').join('')+'<p class="panel-note">حدد مبلغ وتاريخ استحقاق لكل دفعة. سيظهر تنبيه تلقائي عند التأخر عن الموعد.</p>';
       }
     }
     if(["salePrice","saleInitialPayment","status"].includes(event.target.name))updateCarSalePreview();
