@@ -1020,11 +1020,28 @@
       ).reduce((value,tx)=>value+(tx.category==="car_collection"?amount(tx.amount):-amount(tx.amount)),0);
       return sum+Math.min(Math.max(0,amount(car.purchasePrice)+amount(car.prepCost)),Math.max(0,collected));
     },0);
+    // Partner contributions allocated to unsold inventory are restricted funds,
+    // not showroom purchasing liquidity. Only subtract the portion still present
+    // in cash/bank; amounts already paid toward that vehicle have left the ledger.
+    const partnerCommitted=Array.from(committedByPartner.values()).reduce((sum,value)=>sum+amount(value),0);
+    const partnerPaidFromLedger=(state.cars||[]).filter(car=>!isSoldCar(car)).reduce((sum,car)=>{
+      const allocations=carProfitDetails(car).allocations;
+      const partnerCapital=allocations.reduce((value,item)=>value+amount(item.contribution),0);
+      const showroomFunded=Math.max(0,amount(car.purchasePrice)-partnerCapital);
+      const paid=transactions.filter(tx=>String(tx.car_id||"")===String(car.id)&&
+        ["cash","bank_transfer"].includes(tx.payment_method)&&
+        ((tx.category==="car_purchase"&&tx.direction==="outflow")||
+         (tx.category==="reversal"&&tx.source_type==="car_purchase"&&tx.direction==="inflow"))
+      ).reduce((value,tx)=>value+(tx.category==="car_purchase"?amount(tx.amount):-amount(tx.amount)),0);
+      return sum+Math.min(partnerCapital,Math.max(0,Math.max(0,paid)-showroomFunded));
+    },0);
+    const partnerFundsStillLiquid=Math.max(0,partnerCommitted-partnerPaidFromLedger);
     const availableForPurchase=cash.balance+bankTransfers+showroom.opening+showroom.addedCapital-
-      capitalIncreaseLedgerNet-showroom.committed+recordedInventoryPurchases-soldCarCapitalReturned;
+      capitalIncreaseLedgerNet-showroom.committed+recordedInventoryPurchases-soldCarCapitalReturned-partnerFundsStillLiquid;
     return {cash:cash.balance,bankTransfers,checks,capitalIncreaseLiquidity,partnerAvailable,
       recordedLiquidity:cash.balance+bankTransfers+capitalIncreaseLiquidity,
       availableForPurchase,soldCarCapitalReturned,capitalIncreaseLedgerNet,recordedInventoryPurchases,
+      partnerCommitted,partnerPaidFromLedger,partnerFundsStillLiquid,
       hasCashReconciliation:cash.hasReconciliation,cashReconciliationDate:cash.latestDate};
   }
 
