@@ -146,7 +146,7 @@
         {key:"saleDate",label:"تاريخ البيع",type:"date"},
         {key:"saleInitialPayment",label:"المبلغ المدفوع عند البيع (الدفعة الأولى)",type:"number"},
         {key:"salePaymentMethod",label:"طريقة تحصيل الدفعة الأولى",type:"select",options:["نقداً","تحويل بنكي","شيك","بطاقة","أخرى"]},
-        {key:"status",label:"حالة السيارة",type:"select",options:["قيد البيع","كاش","متبقي","تقسيط","مباع"]},
+        {key:"status",label:"حالة السيارة",type:"select",options:["قيد البيع","خالص الثمن","متبقي","تقسيط","مباع"]},
         {key:"nextDueDate",label:"موعد القسط القادم (اختياري)",type:"date"},
         {key:"customer",label:"اسم العميل"},
         {key:"phone",label:"رقم الهاتف",type:"tel"},
@@ -2769,7 +2769,7 @@
     ).reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
     const totalPaid=Math.max(0,otherPaid)+first;
     const remaining=Math.max(0,sale-totalPaid);
-    const sold=["كاش","متبقي","تقسيط","مباع"].includes(status)||first>0;
+    const sold=["كاش","خالص الثمن","متبقي","تقسيط","مباع"].includes(status)||first>0;
     host.innerHTML=sold
       ? '<span>إجمالي المدفوع المتوقع: <strong class="positive">'+money(totalPaid)+'</strong></span><span>المتبقي من سعر البيع: <strong class="'+(remaining>0?"negative":"positive")+'">'+money(remaining)+'</strong></span>'
       : '<span>أدخل سعر البيع والدفعة الأولى، وسيظهر المتبقي تلقائيًا عند تحديد حالة البيع.</span>';
@@ -2788,6 +2788,7 @@
     }
     const defaults = {id:makeId(),date:today(),saleDate:today(),dueDate:today(),status:collection==="cars"||collection==="carPurchase"?"قيد البيع":(collection==="carSale"?"متبقي":(collection==="debts"?"قيد المتابعة":"")),paidAmount:0,saleInitialPayment:0,installmentCount:0,installments:[],purchasePrice:0,prepCost:0,salePrice:0,amount:0,totalAmount:0,deposited:0,withdrawn:0,profitLossAmount:0,partnerContribution:0};
     const value = Object.assign({},defaults,item||{});
+    if((collection==="carSale"||collection==="cars")&&value.status==="كاش")value.status="خالص الثمن";
     if((collection==="cars"||collection==="carPurchase") && item && !value.saleDate) value.saleDate=value.date||today();
     if(collection==="cars"||collection==="carPurchase")value.partnerAllocations=carPartnerAllocations(value);
     if(collection==="carSale")value.carId=String(item&&item.id||id||"");
