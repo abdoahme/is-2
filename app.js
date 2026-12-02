@@ -99,6 +99,10 @@
         {key:"prepCost",label:"عمولة سيارة",type:"number"},
         {key:"brokerName",label:"اسم السمسار"},
         {key:"brokerPhone",label:"رقم تليفون السمسار",type:"tel"},
+        {key:"sellerName",label:"اسم البائع"},
+        {key:"sellerPhone",label:"رقم تليفون البائع",type:"tel"},
+        {key:"sellerNationalId",label:"رقم بطاقة البائع",type:"text"},
+        {key:"sellerAddress",label:"عنوان البائع",type:"textarea",full:true},
         {key:"notes",label:"ملاحظات",type:"textarea",full:true}
       ]
     },
@@ -129,6 +133,10 @@
         {key:"prepCost",label:"عمولة سيارة",type:"number"},
         {key:"brokerName",label:"اسم السمسار"},
         {key:"brokerPhone",label:"رقم تليفون السمسار",type:"tel"},
+        {key:"sellerName",label:"اسم البائع"},
+        {key:"sellerPhone",label:"رقم تليفون البائع",type:"tel"},
+        {key:"sellerNationalId",label:"رقم بطاقة البائع",type:"text"},
+        {key:"sellerAddress",label:"عنوان البائع",type:"textarea",full:true},
         {key:"salePrice",label:"إجمالي سعر البيع",type:"number"},
         {key:"saleDate",label:"تاريخ البيع",type:"date"},
         {key:"saleInitialPayment",label:"المبلغ المدفوع عند البيع (الدفعة الأولى)",type:"number"},
@@ -1227,7 +1235,7 @@
     const shareInfo=allocations.length?allocations.map(x=>'<div class="data-cell"><span>الشريك · '+esc(x.partner)+'</span><strong class="positive">'+money(x.contribution)+' · عائد '+esc(x.sharePercent)+'%</strong></div>').join(''):'<div class="data-cell"><span>التمويل</span><strong>رأس مال المعرض</strong></div>';
     const sold=isSoldCar(c);
     const editAction=sold?"edit-car-sale":"edit-car-purchase";
-    return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">' + esc(c.model || "سيارة بدون اسم") + '</div><div class="data-card-sub">شراء: ' + dateText(c.date) + (sold?' · بيع: '+dateText(c.saleDate):' · متاحة للبيع') + '</div></div>' + badge(sold?(c.status||"مباعة"):"متاحة للبيع",sold?"ok":"gold") + '</div><div class="data-card-grid"><div class="data-cell"><span>سعر الشراء</span><strong>' + money(c.purchasePrice) + '</strong></div><div class="data-cell"><span>عمولة سيارة</span><strong>' + money(c.prepCost) + '</strong></div>'+(sold?'<div class="data-cell"><span>سعر البيع</span><strong>'+money(c.salePrice)+'</strong></div><div class="data-cell"><span>العميل</span><strong>'+esc(c.customer||"—")+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carPaid(c))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="'+(remaining>0?"negative":"positive")+'">'+money(remaining)+'</strong></div>':'')+(c.brokerName?'<div class="data-cell"><span>اسم السمسار</span><strong>'+esc(c.brokerName)+'</strong></div>':'')+(c.brokerPhone?'<div class="data-cell"><span>رقم تليفون السمسار</span><strong>'+esc(c.brokerPhone)+'</strong></div>':'')+shareInfo+'</div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="'+editAction+'" data-id="' + esc(c.id) + '">'+(sold?"تعديل بيانات البيع":"تعديل بيانات الشراء")+'</button><button class="btn btn-danger btn-small" data-action="delete" data-collection="cars" data-id="' + esc(c.id) + '">حذف</button></div></article>';
+    return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">' + esc(c.model || "سيارة بدون اسم") + '</div><div class="data-card-sub">شراء: ' + dateText(c.date) + (sold?' · بيع: '+dateText(c.saleDate):' · متاحة للبيع') + '</div></div>' + badge(sold?(c.status||"مباعة"):"متاحة للبيع",sold?"ok":"gold") + '</div><div class="data-card-grid"><div class="data-cell"><span>سعر الشراء</span><strong>' + money(c.purchasePrice) + '</strong></div><div class="data-cell"><span>عمولة سيارة</span><strong>' + money(c.prepCost) + '</strong></div>'+(sold?'<div class="data-cell"><span>سعر البيع</span><strong>'+money(c.salePrice)+'</strong></div><div class="data-cell"><span>العميل</span><strong>'+esc(c.customer||"—")+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carPaid(c))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="'+(remaining>0?"negative":"positive")+'">'+money(remaining)+'</strong></div>':'')+(c.brokerName?'<div class="data-cell"><span>اسم السمسار</span><strong>'+esc(c.brokerName)+'</strong></div>':'')+(c.brokerPhone?'<div class="data-cell"><span>رقم تليفون السمسار</span><strong>'+esc(c.brokerPhone)+'</strong></div>':'')+(c.sellerName?'<div class="data-cell"><span>اسم البائع</span><strong>'+esc(c.sellerName)+'</strong></div>':'')+(c.sellerPhone?'<div class="data-cell"><span>رقم تليفون البائع</span><strong>'+esc(c.sellerPhone)+'</strong></div>':'')+(c.sellerAddress?'<div class="data-cell"><span>عنوان البائع</span><strong>'+esc(c.sellerAddress)+'</strong></div>':'')+shareInfo+'</div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="'+editAction+'" data-id="' + esc(c.id) + '">'+(sold?"تعديل بيانات البيع":"تعديل بيانات الشراء")+'</button><button class="btn btn-danger btn-small" data-action="delete" data-collection="cars" data-id="' + esc(c.id) + '">حذف</button></div></article>';
   }
   function expenseCard(e) {
     const car=(state.cars||[]).find(item=>String(item.id)===String(e.carId||""));
