@@ -2941,7 +2941,7 @@
         const frequency=saleData.installmentFrequency||"شهري";const interval=frequency==="ربع سنوي"?3:(frequency==="نصف سنوي"?6:1);const totalMonths=Math.floor(amount(saleData.installmentDurationMonths))||(Math.floor(amount(saleData.installmentYears))*12+Math.floor(amount(saleData.installmentMonths)));const count=["متبقي","تقسيط"].includes(saleData.status)?Math.ceil(totalMonths/interval):0;saleData.installmentCount=count;
         const installments=Array.isArray(saleData.installments)?saleData.installments:[];
         const total=installments.reduce((sum,entry)=>sum+amount(entry.amount),0);
-        if(count<1||count>120||installments.length!==count||installments.some(entry=>amount(entry.amount)<=0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(entry.dueDate||"")))){toast("حدد عدد الدفعات وأدخل مبلغًا وتاريخ استحقاق صحيحًا لكل دفعة.","error");return;}
+        if(count<1||count>120||installments.length!==count||installments.some(entry=>amount(entry.amount)<=0||!/^\d{4}-\d{2}-\d{2}$/.test(String(entry.dueDate||"")))){toast("حدد عدد الدفعات وأدخل مبلغًا وتاريخ استحقاق صحيحًا لكل دفعة.","error");return;}
         if(Math.abs(total-remaining)>0.01){toast("مجموع الدفعات ("+money(total)+") يجب أن يساوي المبلغ المتبقي ("+money(remaining)+").","error");return;}
       }else{saleData.installmentCount=0;saleData.installmentDurationMonths="";saleData.installmentYears="";saleData.installmentMonths="";saleData.installmentFrequency="";saleData.installments=[];}
       const merged=Object.assign({},selectedCar,saleData,{notes:data.notes||selectedCar.notes||""});
