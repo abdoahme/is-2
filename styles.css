@@ -924,3 +924,5 @@ html[dir="ltr"] .receipt-signatures{text-align:center}
 .customer-id-scan{display:block;max-width:280px;max-height:240px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin-top:12px;background:var(--panel2)}
 .field-hint{display:block;color:var(--muted);font-size:12px;margin-top:6px;line-height:1.7}
 #employeeCustomerForm input[type=file]{padding:12px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;width:100%}
+
+.installment-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.installment-row{display:grid;gap:6px;color:#cbd6e6;font-size:12px;font-weight:800}.installment-row input{width:100%;background:#0b1423;color:var(--text);border:1px solid #30415c;border-radius:12px;padding:11px 12px}.installment-field-wrap{min-width:0}.installment-field-wrap .panel-note{grid-column:1/-1}@media(max-width:640px){.installment-editor{grid-template-columns:1fr}}
