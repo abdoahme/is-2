@@ -2207,6 +2207,33 @@
     return heading(title,subtitle,add) + listMarkup(items,renderer,"لا توجد سجلات مطابقة. استخدم زر إضافة لإنشاء سجل جديد.");
   }
 
+  function renderCarInstallmentsInDebts() {
+    const query=($("globalSearch").value||"").trim().toLowerCase();
+    const cars=(state.cars||[]).filter(car=>isSoldCar(car)&&Array.isArray(car.installments)&&car.installments.length>0&&carRemaining(car)>0)
+      .filter(car=>!query||[car.customer,car.model,car.chassis,car.phone].some(value=>String(value||"").toLowerCase().includes(query)));
+    const scheduleRows=[];
+    cars.forEach(car=>{
+      let paidForSchedule=Math.max(0,carPaid(car)-amount(car.saleInitialPayment));
+      car.installments.forEach((entry,index)=>{
+        const installmentAmount=amount(entry&&entry.amount);
+        const allocated=Math.min(installmentAmount,paidForSchedule);
+        paidForSchedule=Math.max(0,paidForSchedule-allocated);
+        const remaining=Math.max(0,installmentAmount-allocated);
+        scheduleRows.push({car,index:index+1,amount:installmentAmount,paid:allocated,remaining,dueDate:String(entry&&entry.dueDate||"")});
+      });
+    });
+    const outstanding=scheduleRows.reduce((sum,row)=>sum+row.remaining,0);
+    const carBalance=(state.cars||[]).filter(isSoldCar).reduce((sum,car)=>sum+carRemaining(car),0);
+    const otherReceivables=(state.debts||[]).filter(debt=>String(debt.nature||"").includes("لنا")).reduce((sum,debt)=>sum+debtRemaining(debt),0);
+    const rows=scheduleRows.filter(row=>!query||[row.car.customer,row.car.model,row.car.chassis,row.car.phone,String(row.index),row.dueDate].some(value=>String(value||"").toLowerCase().includes(query)));
+    const cards=rows.map(row=>{
+      const paid=row.remaining<=0;
+      const due=row.dueDate?dateText(row.dueDate):"بدون تاريخ";
+      return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(row.car.customer||"عميل غير محدد")+' · '+esc(row.car.model||"سيارة")+'</div><div class="data-card-sub">القسط '+row.index+' من '+row.car.installments.length+' · الاستحقاق '+due+'</div></div>'+badge(paid?"تم السداد":(row.dueDate&&row.dueDate<today()?"متأخر":"قيد الاستحقاق"),paid?"ok":(row.dueDate&&row.dueDate<today()?"warn":"gold"))+'</div><div class="data-card-grid"><div class="data-cell"><span>قيمة القسط</span><strong>'+money(row.amount)+'</strong></div><div class="data-cell"><span>المسدد من القسط</span><strong class="positive">'+money(row.paid)+'</strong></div><div class="data-cell"><span>المتبقي من القسط</span><strong class="'+(row.remaining>0?"negative":"positive")+'">'+money(row.remaining)+'</strong></div><div class="data-cell"><span>هاتف العميل</span><strong>'+esc(row.car.phone||"—")+'</strong></div></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit-car-sale" data-id="'+esc(row.car.id)+'">فتح سجل البيع وجدول الأقساط</button></div></article>';
+    }).join("");
+    return '<section class="panel section-gap"><h3>أقساط السيارات المرتبطة تلقائيًا</h3><p class="panel-note">هذه الأقساط معروضة من سجل بيع السيارة نفسه، وليست ذممًا إضافية. التحصيل يُسجل على السيارة الأصلية حتى لا يتكرر الرصيد.</p><div class="kpi-grid">'+kpi("إجمالي المستحق لنا",money(carBalance+otherReceivables),"محسوب مرة واحدة","red")+kpi("متبقي بيع السيارات",money(carBalance),"رصيد السيارات الأصلي","")+kpi("الذمم الأخرى",money(otherReceivables),"خارج مبيعات السيارات","")+'</div><div class="summary-line"><span>مجموع المتبقي في جدول الأقساط المعروض</span><strong class="negative">'+money(outstanding)+'</strong></div>'+(rows.length?'<div class="data-list">'+cards+'</div>':empty(query?"لا توجد أقساط سيارات مطابقة للبحث.":"لا توجد جداول أقساط سيارات نشطة."))+'</section>';
+  }
+
   function renderReceivables() {
     const cars = state.cars.filter(c=>carRemaining(c)>0).map(c=>({kind:"car",item:c,remaining:carRemaining(c),name:c.customer || "بدون اسم عميل",description:c.model || "سيارة"}));
     const debts = state.debts.filter(d=>String(d.nature||"").includes("لنا") && debtRemaining(d)>0).map(d=>({kind:"debt",item:d,remaining:debtRemaining(d),name:d.partyName || "بدون اسم",description:d.description || "ذمة مالية"}));
@@ -2720,7 +2747,7 @@
     if (currentView === "overview") host.innerHTML = renderOverview();
     else if (currentView === "cars") host.innerHTML = renderCarsManagement();
     else if (currentView === "expenses") host.innerHTML = renderCollection("expenses","مصروفات التشغيل","تسجيل ومراجعة كل المصروفات الفعلية للمعرض.",expenseCard);
-    else if (currentView === "debts") host.innerHTML = renderCollection("debts","الذمم والأقساط","المبالغ المستحقة للمعرض أو المستحقة عليه.",debtCard);
+    else if (currentView === "debts") host.innerHTML = renderCollection("debts","الذمم والأقساط","الذمم المستقلة، مع عرض أقساط السيارات من سجل البيع الأصلي دون تكرار الأرصدة.",debtCard) + renderCarInstallmentsInDebts();
     else if (currentView === "capital") host.innerHTML = renderCollection("capital","رأس المال وحركة الخزينة","الإيداعات والمسحوبات وحركة الشركاء.",capitalCard) +
       '<section class="panel section-gap"><h3>ملخص رأس المال</h3><div class="summary-list"><div class="summary-line"><span>إجمالي الإيداعات</span><strong class="positive">' + money(metrics().capitalIn) + '</strong></div><div class="summary-line"><span>إجمالي المسحوبات</span><strong class="negative">' + money(metrics().capitalOut) + '</strong></div><div class="summary-line"><span>أرباح من أشخاص</span><strong class="positive">' + money(metrics().profitFromPeople) + '</strong></div><div class="summary-line"><span>خسائر لأشخاص</span><strong class="negative">' + money(metrics().lossToPeople) + '</strong></div><div class="summary-line"><span>صافي الحركة بعد الأرباح والخسائر</span><strong class="' + (metrics().capitalNet >= 0 ? 'positive' : 'negative') + '">' + money(metrics().capitalNet) + '</strong></div></div></section>' + renderCapitalProfitLossStatement() + renderPartnerBalances();
     else if (currentView === "partners") host.innerHTML = renderPartners();
