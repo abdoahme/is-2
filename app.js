@@ -1882,6 +1882,7 @@
       if(!current||new Date(item.created_at).getTime()>new Date(current.created_at).getTime())latestDeletes.set(key,item);
     });
     const rows=Array.from(latestDeletes.values()).filter(item=>
+      !(state[item.entity_type]||[]).some(current=>String(current.id)===String(item.entity_id||"")) &&
       !auditEntries.some(event=>event.event_type==="restore"&&event.entity_type===item.entity_type&&String(event.entity_id||"")===String(item.entity_id||"")&&new Date(event.created_at).getTime()>new Date(item.created_at).getTime())
     ).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
     const cards=rows.map(item=>{
@@ -2435,7 +2436,7 @@
       db.from("hr_tasks").select("*").order("created_at",{ascending:false}).limit(500),
       db.from("hr_performance_reviews").select("*").order("review_period",{ascending:false}).limit(300),
       db.from("hr_advance_requests").select("*").order("created_at",{ascending:false}).limit(300),
-      db.from("audit_logs").select("id,created_at,event_type,entity_type,description").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(500)
+      db.from("audit_logs").select("id,created_at,event_type,entity_type,description").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(150)
     ]);
     for(const result of [profiles,leaves,attendance,salaries,closures,documents,payrollEntries,tasks,reviews,advances,audit])if(result.error)throw result.error;
     hrProfiles=profiles.data||[];hrLeaveRequests=leaves.data||[];hrAttendanceRows=attendance.data||[];hrSalarySettings=salaries.data||[];hrPayrollClosures=closures.data||[];
