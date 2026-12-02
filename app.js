@@ -115,6 +115,8 @@
         {key:"saleInitialPayment",label:"المبلغ المدفوع عند البيع (الدفعة الأولى)",type:"number"},
         {key:"salePaymentMethod",label:"طريقة تحصيل الدفعة الأولى",type:"select",options:["نقداً","تحويل بنكي","شيك","بطاقة","أخرى"]},
         {key:"status",label:"حالة البيع",type:"select",options:["متبقي","تقسيط","كاش","مباع"]},
+        {key:"installmentCount",label:"عدد الدفعات",type:"number",showWhen:{field:"status",value:"متبقي"}},
+        {key:"installments",label:"مبلغ كل دفعة",type:"installments",full:true,showWhen:{field:"status",value:"متبقي"}},
         {key:"nextDueDate",label:"موعد القسط القادم (اختياري)",type:"date"},
         {key:"customer",label:"اسم العميل"},
         {key:"phone",label:"رقم الهاتف",type:"tel"},
@@ -2762,7 +2764,7 @@
       toast("هذا القيد مرتبط بسيارة أو حركة شريك. عدّله من سجل السيارة أو اتركه كما هو للحفاظ على تطابق الدفاتر.", "error");
       return;
     }
-    const defaults = {id:makeId(),date:today(),saleDate:today(),dueDate:today(),status:collection==="cars"||collection==="carPurchase"?"قيد البيع":(collection==="carSale"?"متبقي":(collection==="debts"?"قيد المتابعة":"")),paidAmount:0,saleInitialPayment:0,purchasePrice:0,prepCost:0,salePrice:0,amount:0,totalAmount:0,deposited:0,withdrawn:0,profitLossAmount:0,partnerContribution:0};
+    const defaults = {id:makeId(),date:today(),saleDate:today(),dueDate:today(),status:collection==="cars"||collection==="carPurchase"?"قيد البيع":(collection==="carSale"?"متبقي":(collection==="debts"?"قيد المتابعة":"")),paidAmount:0,saleInitialPayment:0,installmentCount:0,installments:[],purchasePrice:0,prepCost:0,salePrice:0,amount:0,totalAmount:0,deposited:0,withdrawn:0,profitLossAmount:0,partnerContribution:0};
     const value = Object.assign({},defaults,item||{});
     if((collection==="cars"||collection==="carPurchase") && item && !value.saleDate) value.saleDate=value.date||today();
     if(collection==="cars"||collection==="carPurchase")value.partnerAllocations=carPartnerAllocations(value);
@@ -2798,12 +2800,17 @@
       } else if (field.type === "partners") {
         const allocations=Array.isArray(val)&&val.length?val:[{}];
         control = '<div class="partner-allocation-editor full" id="partnerAllocationEditor"><div class="partner-allocation-list">' + allocations.map((allocation,index)=>'<div class="partner-allocation-row" data-partner-row><div class="partner-row-title">الشريك '+(index+1)+'</div><label>اسم الشريك<input type="text" data-partner-field="partner" maxlength="100" placeholder="اكتب اسم الشريك" value="'+esc(allocation.partner||'')+'"></label><label>مبلغ المساهمة (ج.م)<input type="number" data-partner-field="contribution" min="0" step="0.01" dir="ltr" placeholder="مثال: 50000" value="'+(allocation.contribution==null?'':esc(allocation.contribution))+'"></label><label>نسبة العائد %<input type="number" data-partner-field="sharePercent" min="0" max="100" step="0.01" dir="ltr" placeholder="مثال: 30" value="'+(allocation.sharePercent==null?'':esc(allocation.sharePercent))+'"></label><button type="button" class="btn btn-danger btn-small" data-remove-partner-row>حذف الشريك</button></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-partner-row>+ إضافة شريك آخر</button><p class="panel-note">أدخل بيانات كل شريك في حقول مستقلة. يمكنك إضافة أكثر من شريك أو ترك القسم فارغًا إذا كانت السيارة من رأس مال المعرض.</p></div>';
+      } else if (field.type === "installments") {
+        const count=Math.max(0,Math.min(120,Number(value.installmentCount)||0));
+        const installments=Array.isArray(value.installments)?value.installments:[];
+        control='<div class="installment-editor full" id="installmentEditor">'+Array.from({length:count},(_,index)=>'<label class="installment-row">الدفعة '+(index+1)+' (ج.م)<input type="number" data-installment-amount="'+index+'" min="0.01" step="0.01" dir="ltr" placeholder="مبلغ الدفعة '+(index+1)+'" value="'+(installments[index]&&installments[index].amount!=null?esc(installments[index].amount):'')+'"></label>').join('')+'<p class="panel-note">يجب أن يساوي مجموع الدفعات المبلغ المتبقي بعد الدفعة الأولى.</p></div>';
       } else if (field.type === "textarea") {
         control = '<textarea name="' + esc(field.key) + '" maxlength="1000">' + esc(val) + '</textarea>';
       } else {
         control = '<input name="' + esc(field.key) + '" type="' + (field.type || "text") + '"' + (field.type==="number"?' min="0" step="0.01" dir="ltr"':'') + (field.type==="date"?'':'') + ' value="' + esc(val) + '"' + (field.required?' required':'') + '>';
       }
       if(field.type==="partners")return '<div class="' + cls + ' partner-field-wrap"><div class="partner-field-label">' + esc(field.label) + '</div>' + control + '</div>';
+      if(field.type==="installments")return '<div class="' + cls + ' installment-field-wrap" data-show-field="' + esc(field.showWhen.field) + '" data-show-value="' + esc(field.showWhen.value) + '"><div class="partner-field-label">' + esc(field.label) + '</div>' + control + '</div>';
       return '<label class="' + cls + '"' + (field.showWhen?' data-show-field="' + esc(field.showWhen.field) + '" data-show-value="' + esc(field.showWhen.value) + '"':"") + '>' + esc(field.label) + control + '</label>';
     }).join("") + (collection==="cars" ? '<div id="carSaleCalcPreview" class="dashboard-info-strip full section-gap" aria-live="polite"></div>' : "");
     updateConditionalEditorFields();
@@ -2847,9 +2854,10 @@
     const form = new FormData($("editorForm"));
     const data = {};
     schema.fields.forEach(field=>{
-      if(field.key==="partnerAllocations")return;
+      if(field.key==="partnerAllocations"||field.type==="installments")return;
       const raw=form.get(field.key);data[field.key]=field.type==="number"?num(raw):String(raw||"").trim();
     });
+    if(editorType==="carSale")data.installments=Array.from($("editorFields").querySelectorAll("[data-installment-amount]")).map(input=>({amount:num(input.value)}));
     if(editorType==="carPurchase" || collection==="cars"){
       const allocations=[];
       const rows=Array.from($("editorFields").querySelectorAll("[data-partner-row]"));
@@ -2872,11 +2880,20 @@
       const selectedCar=(state.cars||[]).find(car=>String(car.id)===String(data.carId||""));
       if(!selectedCar){toast("اختر سيارة من قائمة السيارات المتاحة للبيع.","error");return;}
       if(isSoldCar(selectedCar) && String(selectedCar.id)!==String(editingId||"")){toast("هذه السيارة مسجلة كمباعة بالفعل.","error");return;}
-      const saleFields=["saleDate","salePrice","saleInitialPayment","salePaymentMethod","status","nextDueDate","customer","phone"];
+      const saleFields=["saleDate","salePrice","saleInitialPayment","salePaymentMethod","status","installmentCount","installments","nextDueDate","customer","phone"];
       const saleData={};saleFields.forEach(key=>saleData[key]=data[key]);
       saleData.saleDate=saleData.saleDate||today();
       if(amount(saleData.salePrice)<=0){toast("أدخل إجمالي سعر البيع بشكل صحيح.","error");return;}
       if(amount(saleData.saleInitialPayment)>amount(saleData.salePrice)+0.0001){toast("الدفعة الأولى لا يمكن أن تتجاوز إجمالي سعر البيع.","error");return;}
+      if(saleData.status==="متبقي"){
+        const otherPaid=financialTransactions.filter(tx=>String(tx.car_id||"")===String(selectedCar.id)&&tx.source_type!=="car_sale_payment"&&(tx.category==="car_collection"||(tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment"].includes(tx.source_type)))).reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
+        const remaining=Math.max(0,amount(saleData.salePrice)-Math.max(0,otherPaid)-amount(saleData.saleInitialPayment));
+        const count=Math.floor(amount(saleData.installmentCount));
+        const installments=Array.isArray(saleData.installments)?saleData.installments:[];
+        const total=installments.reduce((sum,entry)=>sum+amount(entry.amount),0);
+        if(count<1||count>120||installments.length!==count||installments.some(entry=>amount(entry.amount)<=0)){toast("حدد عدد الدفعات وأدخل مبلغًا صحيحًا لكل دفعة.","error");return;}
+        if(Math.abs(total-remaining)>0.01){toast("مجموع الدفعات ("+money(total)+") يجب أن يساوي المبلغ المتبقي ("+money(remaining)+").","error");return;}
+      }else{saleData.installmentCount=0;saleData.installments=[];}
       const merged=Object.assign({},selectedCar,saleData,{notes:data.notes||selectedCar.notes||""});
       if(amount(merged.saleInitialPayment)>0 && amount(merged.saleInitialPayment)<amount(merged.salePrice) && merged.status==="كاش")merged.status="متبقي";
       if(amount(merged.saleInitialPayment)>=amount(merged.salePrice)-0.0001 && merged.status==="متبقي")merged.status="كاش";
@@ -3365,7 +3382,18 @@
       finally{btn.disabled=false;}
     }
   });
-  $("editorFields").addEventListener("change",event=>{if(event.target.name==="category")updateConditionalEditorFields();if(["salePrice","saleInitialPayment","status"].includes(event.target.name))updateCarSalePreview();});
+  $("editorFields").addEventListener("change",event=>{
+    if(event.target.name==="category"||event.target.name==="status")updateConditionalEditorFields();
+    if(event.target.name==="installmentCount"){
+      const count=Math.max(0,Math.min(120,Math.floor(num(event.target.value))));
+      const host=$("installmentEditor");
+      if(host){
+        const previous=Array.from(host.querySelectorAll("[data-installment-amount]")).map(input=>input.value);
+        host.innerHTML=Array.from({length:count},(_,index)=>'<label class="installment-row">الدفعة '+(index+1)+' (ج.م)<input type="number" data-installment-amount="'+index+'" min="0.01" step="0.01" dir="ltr" placeholder="مبلغ الدفعة '+(index+1)+'" value="'+esc(previous[index]||"")+'"></label>').join('')+'<p class="panel-note">يجب أن يساوي مجموع الدفعات المبلغ المتبقي بعد الدفعة الأولى.</p>';
+      }
+    }
+    if(["salePrice","saleInitialPayment","status"].includes(event.target.name))updateCarSalePreview();
+  });
   $("editorFields").addEventListener("click",event=>{
     const add=event.target.closest("[data-add-partner-row]");
     if(add){
