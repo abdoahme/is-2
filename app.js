@@ -2915,9 +2915,12 @@
       if(collectionType==="تحصيل أقساط")cars=cars.filter(car=>isSoldCar(car)&&String(car.status||"").trim()==="تقسيط"&&Array.isArray(car.installments)&&car.installments.length>0&&carRemaining(car)>0&&installmentPaymentBreakdown(car).some(row=>row.remaining>0));
       else if(collectionType==="تحصيل متبقي بيع سيارة كاش")cars=cars.filter(car=>isSoldCar(car)&&String(car.status||"").trim()!=="تقسيط"&&carRemaining(car)>0);
       else cars=[];
+    }else if(category==="سداد ثمن شراء سيارة"){
+      cars=cars.filter(car=>carSellerRemaining(car)>0);
     }
     const previousCar=carSelect.value;
-    carSelect.innerHTML='<option value="">— اختر السيارة —</option>'+cars.map(car=>'<option value="'+esc(car.id)+'">'+esc(car.model||"سيارة")+' · '+esc(car.chassis||"بدون رقم شاسيه")+' · المتبقي '+money(carRemaining(car))+'</option>').join("");
+    const previousCarLabel=category==="سداد ثمن شراء سيارة"?"المتبقي للبائع":"المتبقي";
+    carSelect.innerHTML='<option value="">— اختر السيارة —</option>'+cars.map(car=>'<option value="'+esc(car.id)+'">'+esc(car.model||"سيارة")+' · '+esc(car.chassis||"بدون رقم شاسيه")+' · '+previousCarLabel+' '+money(category==="سداد ثمن شراء سيارة"?carSellerRemaining(car):carRemaining(car))+'</option>').join("");
     carSelect.value=cars.some(car=>String(car.id)===String(previousCar))?previousCar:"";
     const car=cars.find(item=>String(item.id)===String(carSelect.value));
     const openInstallments=car&&collectionType==="تحصيل أقساط"?installmentPaymentBreakdown(car).filter(row=>row.remaining>0):[];
@@ -2929,10 +2932,11 @@
         const selected=openInstallments.find(row=>String(row.index)===String(installmentSelect.value));
         amountInput.value=selected?selected.remaining.toFixed(2):"";
       }else if(collectionType==="تحصيل متبقي بيع سيارة كاش"&&car)amountInput.value=carRemaining(car).toFixed(2);
+      else if(category==="سداد ثمن شراء سيارة"&&car)amountInput.value=carSellerRemaining(car).toFixed(2);
       else amountInput.value="";
     }
     const person=read("person_name");
-    if(car&&person&&(!person.value||resetAmount))person.value=car.customer||"";
+    if(car&&person&&(!person.value||resetAmount))person.value=category==="سداد ثمن شراء سيارة"?(car.sellerName||""):(car.customer||"");
   }
 
   function updateCarSalePreview(){
