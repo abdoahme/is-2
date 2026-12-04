@@ -465,6 +465,7 @@
   let persistedState = null;
   let selectedCustomer = "";
   let currentView = "overview";
+  let debtSectionTab = "installments";
   let editingCollection = null;
   let editingId = null;
   let saving = false;
@@ -2259,31 +2260,44 @@
     return heading(title,subtitle,add) + listMarkup(items,renderer,"لا توجد سجلات مطابقة. استخدم زر إضافة لإنشاء سجل جديد.");
   }
 
-  function renderCarInstallmentsInDebts() {
+  function renderInstallmentsTab() {
     const query=($("globalSearch").value||"").trim().toLowerCase();
     const cars=(state.cars||[]).filter(car=>isSoldCar(car)&&Array.isArray(car.installments)&&car.installments.length>0&&carRemaining(car)>0)
       .filter(car=>!query||[car.customer,car.model,car.chassis,car.phone].some(value=>String(value||"").toLowerCase().includes(query)));
-    const scheduleRows=[];
-    cars.forEach(car=>{
+    const totalRemaining=cars.reduce((sum,car)=>sum+carRemaining(car),0);
+    const scheduleCards=cars.map(car=>{
       let paidForSchedule=Math.max(0,carPaid(car)-amount(car.saleInitialPayment));
-      car.installments.forEach((entry,index)=>{
+      const rows=car.installments.map((entry,index)=>{
         const installmentAmount=amount(entry&&entry.amount);
-        const allocated=Math.min(installmentAmount,paidForSchedule);
-        paidForSchedule=Math.max(0,paidForSchedule-allocated);
-        const remaining=Math.max(0,installmentAmount-allocated);
-        scheduleRows.push({car,index:index+1,amount:installmentAmount,paid:allocated,remaining,dueDate:String(entry&&entry.dueDate||"")});
+        const paid=Math.min(installmentAmount,paidForSchedule);
+        paidForSchedule=Math.max(0,paidForSchedule-paid);
+        const remaining=Math.max(0,installmentAmount-paid);
+        const dueDate=String(entry&&entry.dueDate||"");
+        const isLate=remaining>0&&dueDate&&dueDate<today();
+        return {index:index+1,amount:installmentAmount,paid,remaining,dueDate,isLate};
       });
-    });
-    const outstanding=scheduleRows.reduce((sum,row)=>sum+row.remaining,0);
-    const carBalance=(state.cars||[]).filter(isSoldCar).reduce((sum,car)=>sum+carRemaining(car),0);
-    const otherReceivables=(state.debts||[]).filter(debt=>String(debt.nature||"").includes("لنا")).reduce((sum,debt)=>sum+debtRemaining(debt),0);
-    const rows=scheduleRows.filter(row=>!query||[row.car.customer,row.car.model,row.car.chassis,row.car.phone,String(row.index),row.dueDate].some(value=>String(value||"").toLowerCase().includes(query)));
-    const cards=rows.map(row=>{
-      const paid=row.remaining<=0;
-      const due=row.dueDate?dateText(row.dueDate):"بدون تاريخ";
-      return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(row.car.customer||"عميل غير محدد")+' · '+esc(row.car.model||"سيارة")+'</div><div class="data-card-sub">القسط '+row.index+' من '+row.car.installments.length+' · الاستحقاق '+due+'</div></div>'+badge(paid?"تم السداد":(row.dueDate&&row.dueDate<today()?"متأخر":"قيد الاستحقاق"),paid?"ok":(row.dueDate&&row.dueDate<today()?"warn":"gold"))+'</div><div class="data-card-grid"><div class="data-cell"><span>قيمة القسط</span><strong>'+money(row.amount)+'</strong></div><div class="data-cell"><span>المسدد من القسط</span><strong class="positive">'+money(row.paid)+'</strong></div><div class="data-cell"><span>المتبقي من القسط</span><strong class="'+(row.remaining>0?"negative":"positive")+'">'+money(row.remaining)+'</strong></div><div class="data-cell"><span>هاتف العميل</span><strong>'+esc(row.car.phone||"—")+'</strong></div></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit-car-sale" data-id="'+esc(row.car.id)+'">فتح سجل البيع وجدول الأقساط</button></div></article>';
+      const openRows=rows.filter(row=>row.remaining>0);
+      const lateRows=openRows.filter(row=>row.isLate);
+      const scheduleRemaining=rows.reduce((sum,row)=>sum+row.remaining,0);
+      return '<article class="data-card installment-group-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(car.model||"سيارة")+'</div><div class="data-card-sub">العميل: '+esc(car.customer||"غير محدد")+' · '+(car.phone?'هاتف '+esc(car.phone):'لا يوجد هاتف مسجل')+'</div></div>'+badge(openRows.length+' دفعة متبقية',lateRows.length?'warn':(openRows.length?'gold':'ok'))+'</div><div class="data-card-grid"><div class="data-cell"><span>سعر البيع</span><strong>'+money(car.salePrice)+'</strong></div><div class="data-cell"><span>إجمالي المسدد</span><strong class="positive">'+money(carPaid(car))+'</strong></div><div class="data-cell"><span>متبقي السيارة</span><strong class="negative">'+money(carRemaining(car))+'</strong></div><div class="data-cell"><span>دفعات متأخرة</span><strong class="'+(lateRows.length?'negative':'positive')+'">'+lateRows.length+'</strong></div></div><div class="installment-schedule-list">'+rows.map(row=>'<div class="installment-schedule-item"><div><strong>الدفعة '+row.index+'</strong><small>'+(row.dueDate?'الاستحقاق '+dateText(row.dueDate):'بدون تاريخ استحقاق')+'</small></div><div class="installment-schedule-values"><strong>'+money(row.amount)+'</strong><span class="'+(row.remaining>0?'negative':'positive')+'">'+(row.remaining>0?'متبقي '+money(row.remaining):'تم السداد')+'</span></div>'+badge(row.remaining<=0?'مسدد':(row.isLate?'متأخر':'قادم'),row.remaining<=0?'ok':(row.isLate?'warn':'gold'))+'</div>').join("")+'</div><div class="summary-line"><span>المتبقي حسب جدول الدفعات</span><strong class="'+(scheduleRemaining>0?'negative':'positive')+'">'+money(scheduleRemaining)+'</strong></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit-car-sale" data-id="'+esc(car.id)+'">فتح السيارة وتسجيل دفعة</button></div></article>';
     }).join("");
-    return '<section class="panel section-gap"><h3>أقساط السيارات المرتبطة تلقائيًا</h3><p class="panel-note">هذه الأقساط معروضة من سجل بيع السيارة نفسه، وليست ذممًا إضافية. التحصيل يُسجل على السيارة الأصلية حتى لا يتكرر الرصيد.</p><div class="kpi-grid">'+kpi("إجمالي المستحق لنا",money(carBalance+otherReceivables),"محسوب مرة واحدة","red")+kpi("متبقي بيع السيارات",money(carBalance),"رصيد السيارات الأصلي","")+kpi("الذمم الأخرى",money(otherReceivables),"خارج مبيعات السيارات","")+'</div><div class="summary-line"><span>مجموع المتبقي في جدول الأقساط المعروض</span><strong class="negative">'+money(outstanding)+'</strong></div>'+(rows.length?'<div class="data-list">'+cards+'</div>':empty(query?"لا توجد أقساط سيارات مطابقة للبحث.":"لا توجد جداول أقساط سيارات نشطة."))+'</section>';
+    return '<div class="kpi-grid">'+kpi("سيارات بالتقسيط",cars.length,"لها دفعات غير مسددة","")+kpi("إجمالي المتبقي بالأقساط",money(totalRemaining),"من سجل بيع السيارات","red")+kpi("إجمالي الدفعات المتبقية",cars.reduce((sum,car)=>sum+car.installments.filter((entry)=>amount(entry&&entry.amount)>0).length,0),"يشمل الدفعات المسددة وغير المسددة","")+'</div>'+(scheduleCards?'<div class="data-list">'+scheduleCards+'</div>':empty(query?"لا توجد سيارات بالتقسيط مطابقة للبحث.":"لا توجد أقساط سيارات مفتوحة حالياً."));
+  }
+
+  function renderCarBalancesInDebts() {
+    const query=($("globalSearch").value||"").trim().toLowerCase();
+    const cars=(state.cars||[]).filter(car=>isSoldCar(car)&&(!Array.isArray(car.installments)||car.installments.length===0)&&carRemaining(car)>0)
+      .filter(car=>!query||[car.customer,car.model,car.chassis,car.phone].some(value=>String(value||"").toLowerCase().includes(query)));
+    const total=cars.reduce((sum,car)=>sum+carRemaining(car),0);
+    const cards=cars.map(car=>'<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(car.model||"سيارة")+'</div><div class="data-card-sub">العميل: '+esc(car.customer||"غير محدد")+' · '+(car.phone?'هاتف '+esc(car.phone):'لا يوجد هاتف مسجل')+'</div></div>'+badge("متبقي من ثمن السيارة","warn")+'</div><div class="data-card-grid"><div class="data-cell"><span>سعر البيع</span><strong>'+money(car.salePrice)+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carPaid(car))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="negative">'+money(carRemaining(car))+'</strong></div><div class="data-cell"><span>حالة الأوراق</span><strong>بانتظار استكمال السداد</strong></div></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit-car-sale" data-id="'+esc(car.id)+'">فتح سجل البيع وتسجيل السداد</button></div></article>').join("");
+    return '<section class="panel section-gap"><div class="partner-balance-head"><div><h3>متبقي ثمن السيارات المباعة</h3><p class="panel-note">تظهر هنا السيارات التي لها رصيد مستحق غير مقسم إلى أقساط. عند اكتمال التحصيل تختفي تلقائياً من المستحقات المفتوحة، ويظل سجل البيع محفوظاً.</p></div>'+badge(cars.length+" سيارة",cars.length?"gold":"ok")+'</div><div class="kpi-grid">'+kpi("إجمالي متبقي السيارات",money(total),"بدون جداول أقساط","red")+'</div>'+(cards?'<div class="data-list">'+cards+'</div>':empty("لا توجد سيارات عليها مبالغ متبقية خارج نظام الأقساط."))+'</section>';
+  }
+
+  function renderDebtsWorkspace() {
+    const tabs='<div class="debt-tabs" role="tablist" aria-label="نوع المستحقات"><button type="button" class="debt-tab '+(debtSectionTab==="installments"?"is-active":"")+'" role="tab" aria-selected="'+(debtSectionTab==="installments"?"true":"false")+'" data-debt-tab="installments">الأقساط</button><button type="button" class="debt-tab '+(debtSectionTab==="debts"?"is-active":"")+'" role="tab" aria-selected="'+(debtSectionTab==="debts"?"true":"false")+'" data-debt-tab="debts">الذمم المالية</button></div>';
+    const intro=heading("متابعة مستحقات العملاء","افصل بين الأقساط المجدولة والمتبقي من ثمن السيارات والذمم الأخرى.",'');
+    if(debtSectionTab==="installments")return intro+tabs+renderInstallmentsTab();
+    return intro+tabs+renderCollection("debts","الذمم المالية المسجلة","الذمم المستقلة المسجلة على العملاء والجهات.",debtCard)+renderCarBalancesInDebts();
   }
 
   function renderReceivables() {
@@ -2799,7 +2813,7 @@
     if (currentView === "overview") host.innerHTML = renderOverview();
     else if (currentView === "cars") host.innerHTML = renderCarsManagement();
     else if (currentView === "expenses") host.innerHTML = renderCollection("expenses","مصروفات التشغيل","تسجيل ومراجعة كل المصروفات الفعلية للمعرض.",expenseCard);
-    else if (currentView === "debts") host.innerHTML = renderCollection("debts","الذمم والأقساط","الذمم المستقلة، مع عرض أقساط السيارات من سجل البيع الأصلي دون تكرار الأرصدة.",debtCard) + renderCarInstallmentsInDebts();
+    else if (currentView === "debts") host.innerHTML = renderDebtsWorkspace();
     else if (currentView === "capital") host.innerHTML = renderCollection("capital","رأس المال وحركة الخزينة","الإيداعات والمسحوبات وحركة الشركاء.",capitalCard) +
       '<section class="panel section-gap"><h3>ملخص رأس المال</h3><div class="summary-list"><div class="summary-line"><span>إجمالي الإيداعات</span><strong class="positive">' + money(metrics().capitalIn) + '</strong></div><div class="summary-line"><span>إجمالي المسحوبات</span><strong class="negative">' + money(metrics().capitalOut) + '</strong></div><div class="summary-line"><span>أرباح من أشخاص</span><strong class="positive">' + money(metrics().profitFromPeople) + '</strong></div><div class="summary-line"><span>خسائر لأشخاص</span><strong class="negative">' + money(metrics().lossToPeople) + '</strong></div><div class="summary-line"><span>صافي الحركة بعد الأرباح والخسائر</span><strong class="' + (metrics().capitalNet >= 0 ? 'positive' : 'negative') + '">' + money(metrics().capitalNet) + '</strong></div></div></section>' + renderCapitalProfitLossStatement() + renderPartnerBalances();
     else if (currentView === "partners") host.innerHTML = renderPartners();
@@ -3443,6 +3457,8 @@
     renderNotificationPanel();
   });
   $("mainContent").addEventListener("click",async(event)=>{
+    const debtTab=event.target.closest("[data-debt-tab]");
+    if(debtTab){debtSectionTab=debtTab.dataset.debtTab==="debts"?"debts":"installments";render();return;}
     if(event.target.closest('[data-action="open-notifications"]')){
       notificationPanelOpen=true;
       renderNotificationPanel();
