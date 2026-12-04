@@ -96,7 +96,9 @@
         {key:"model",label:"بيان السيارة / الموديل",required:true},
         {key:"date",label:"تاريخ الشراء",type:"date",required:true},
         {key:"chassis",label:"رقم الشاسيه"},
-        {key:"purchasePrice",label:"سعر الشراء",type:"number",required:true},
+        {key:"purchasePrice",label:"إجمالي سعر الشراء",type:"number",required:true},
+        {key:"purchaseInitialPayment",label:"المدفوع للبائع وقت العقد",type:"number"},
+        {key:"purchasePaymentMethod",label:"طريقة دفع مبلغ العقد",type:"select",options:["نقداً","تحويل بنكي","شيك","بطاقة","أخرى"]},
         {key:"partnerAllocations",label:"الشركاء المساهمون",type:"partners",full:true},
         {key:"partnerPaymentMethod",label:"طريقة إيداع الشراكة",type:"select",options:["نقداً بالخزينة","تحويل بنكي","شيك بنكي","إيداع بنكي مباشر"]},
         {key:"prepCost",label:"عمولة سيارة",type:"number"},
@@ -106,6 +108,8 @@
         {key:"sellerPhone",label:"رقم تليفون البائع",type:"tel"},
         {key:"sellerNationalId",label:"رقم بطاقة البائع",type:"text"},
         {key:"sellerAddress",label:"عنوان البائع",type:"textarea",full:true},
+        {key:"sellerDueDate",label:"موعد استحقاق باقي الثمن",type:"date"},
+        {key:"sellerConditions",label:"الأوراق والشروط المطلوبة قبل صرف باقي الثمن",type:"textarea",full:true},
         {key:"notes",label:"ملاحظات",type:"textarea",full:true}
       ]
     },
@@ -883,6 +887,17 @@
     ).reduce((sum,tx)=>sum+(tx.direction==="outflow"?amount(tx.amount):-amount(tx.amount)),0);
   }
 
+  function carSellerPaid(carId) {
+    const reversed=new Set(financialTransactions.filter(tx=>tx.reversal_of).map(tx=>String(tx.reversal_of)));
+    return financialTransactions.filter(tx=>
+      String(tx.car_id||"")===String(carId) &&
+      tx.category==="car_purchase" && tx.direction==="outflow" &&
+      !reversed.has(String(tx.id))
+    ).reduce((sum,tx)=>sum+amount(tx.amount),0);
+  }
+  function carSellerRemaining(car) {
+    return Math.max(0,amount(car&&car.purchasePrice)-carSellerPaid(car&&car.id));
+  }
   function customerGroups() {
     const map=new Map();
     const getGroup=name=>{
@@ -1262,7 +1277,11 @@
     const shareInfo=allocations.length?allocations.map(x=>'<div class="data-cell"><span>الشريك · '+esc(x.partner)+'</span><strong class="positive">'+money(x.contribution)+' · عائد '+esc(x.sharePercent)+'%</strong></div>').join(''):'<div class="data-cell"><span>التمويل</span><strong>رأس مال المعرض</strong></div>';
     const sold=isSoldCar(c);
     const editAction=sold?"edit-car-sale":"edit-car-purchase";
-    return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">' + esc(c.model || "سيارة بدون اسم") + '</div><div class="data-card-sub">شراء: ' + dateText(c.date) + (sold?' · بيع: '+dateText(c.saleDate):' · متاحة للبيع') + '</div></div>' + badge(sold?(c.status||"مباعة"):"متاحة للبيع",sold?"ok":"gold") + '</div><div class="data-card-grid"><div class="data-cell"><span>سعر الشراء</span><strong>' + money(c.purchasePrice) + '</strong></div><div class="data-cell"><span>عمولة سيارة</span><strong>' + money(c.prepCost) + '</strong></div>'+(sold?'<div class="data-cell"><span>سعر البيع</span><strong>'+money(c.salePrice)+'</strong></div><div class="data-cell"><span>العميل</span><strong>'+esc(c.customer||"—")+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carPaid(c))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="'+(remaining>0?"negative":"positive")+'">'+money(remaining)+'</strong></div>':'')+(c.brokerName?'<div class="data-cell"><span>اسم السمسار</span><strong>'+esc(c.brokerName)+'</strong></div>':'')+(c.brokerPhone?'<div class="data-cell"><span>رقم تليفون السمسار</span><strong>'+esc(c.brokerPhone)+'</strong></div>':'')+(c.sellerName?'<div class="data-cell"><span>اسم البائع</span><strong>'+esc(c.sellerName)+'</strong></div>':'')+(c.sellerPhone?'<div class="data-cell"><span>رقم تليفون البائع</span><strong>'+esc(c.sellerPhone)+'</strong></div>':'')+(c.sellerAddress?'<div class="data-cell"><span>عنوان البائع</span><strong>'+esc(c.sellerAddress)+'</strong></div>':'')+shareInfo+'</div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="'+editAction+'" data-id="' + esc(c.id) + '">'+(sold?"تعديل بيانات البيع":"تعديل بيانات الشراء")+'</button><button class="btn btn-danger btn-small" data-action="delete" data-collection="cars" data-id="' + esc(c.id) + '">حذف</button></div></article>';
+    const sellerPaid=carSellerPaid(c.id),sellerRemaining=carSellerRemaining(c);
+    return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">' + esc(c.model || "سيارة بدون اسم") + '</div><div class="data-card-sub">شراء: ' + dateText(c.date) + (sold?' · بيع: '+dateText(c.saleDate):' · متاحة للبيع') + '</div></div>' + badge(sold?(c.status||"مباعة"):"متاحة للبيع",sold?"ok":"gold") + '</div><div class="data-card-grid"><div class="data-cell"><span>سعر الشراء</span><strong>' + money(c.purchasePrice) + '</strong></div><div class="data-cell"><span>عمولة سيارة</span><strong>' + money(c.prepCost) + '</strong></div>'+(sold?'<div class="data-cell"><span>سعر البيع</span><strong>'+money(c.salePrice)+'</strong></div><div class="data-cell"><span>العميل</span><strong>'+esc(c.customer||"—")+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carPaid(c))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="'+(remaining>0?"negative":"positive")+'">'+money(remaining)+'</strong></div>':'')+(c.brokerName?'<div class="data-cell"><span>اسم السمسار</span><strong>'+esc(c.brokerName)+'</strong></div>':'')+(c.brokerPhone?'<div class="data-cell"><span>رقم تليفون السمسار</span><strong>'+esc(c.brokerPhone)+'</strong></div>':'')+(c.sellerName?'<div class="data-cell"><span>اسم البائع</span><strong>'+esc(c.sellerName)+'</strong></div>':'')+(c.sellerPhone?'<div class="data-cell"><span>رقم تليفون البائع</span><strong>'+esc(c.sellerPhone)+'</strong></div>':'')+(c.sellerAddress?'<div class="data-cell"><span>عنوان البائع</span><strong>'+esc(c.sellerAddress)+'</strong></div>':'')+
+      '<div class="data-cell"><span>إجمالي مستحق البائع</span><strong>'+money(c.purchasePrice)+'</strong></div><div class="data-cell"><span>المدفوع للبائع</span><strong class="positive">'+money(sellerPaid)+'</strong></div><div class="data-cell"><span>المتبقي للبائع</span><strong class="'+(sellerRemaining>0?"negative":"positive")+'">'+money(sellerRemaining)+'</strong></div>'+
+      (c.sellerDueDate?'<div class="data-cell"><span>موعد استحقاق باقي الثمن</span><strong>'+dateText(c.sellerDueDate)+'</strong></div>':'')+
+      (c.sellerConditions?'<div class="data-cell"><span>شروط صرف المتبقي</span><strong>'+esc(c.sellerConditions)+'</strong></div>':'')+shareInfo+'</div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="'+editAction+'" data-id="' + esc(c.id) + '">'+(sold?"تعديل بيانات البيع":"تعديل بيانات الشراء")+'</button>'+(sellerRemaining>0?'<button class="btn btn-primary btn-small" data-action="pay-seller" data-id="'+esc(c.id)+'">تسجيل دفعة للبائع</button>':'')+'<button class="btn btn-danger btn-small" data-action="delete" data-collection="cars" data-id="' + esc(c.id) + '">حذف</button></div></article>';
   }
   function expenseCard(e) {
     const car=(state.cars||[]).find(item=>String(item.id)===String(e.carId||""));
@@ -1728,7 +1747,7 @@
   }
 
   function transactionCategoryLabel(category) {
-    const labels={car_collection:"تحصيل سيارة",car_purchase:"سداد شراء سيارة",car_prep:"سداد تجهيز سيارة",expense:"مصروف تشغيل",capital_deposit:"إيداع رأس مال",capital_withdrawal:"سحب رأس مال",manual:"حركة أخرى",reversal:"قيد عكسي"};
+    const labels={car_collection:"تحصيل سيارة",car_purchase:"سداد مستحقات البائع / شراء سيارة",car_prep:"سداد تجهيز سيارة",expense:"مصروف تشغيل",capital_deposit:"إيداع رأس مال",capital_withdrawal:"سحب رأس مال",manual:"حركة أخرى",reversal:"قيد عكسي"};
     return labels[category]||category||"حركة مالية";
   }
   function paymentMethodLabel(method) {
@@ -2261,7 +2280,10 @@
     const available=(state.cars||[]).filter(car=>!isSoldCar(car));
     const sold=(state.cars||[]).filter(isSoldCar);
     const actions='<button class="btn btn-primary btn-small" data-action="buy-car">+ شراء سيارة</button><button class="btn btn-outline btn-small" data-action="sell-car">+ بيع سيارة</button>';
-    return heading("السيارات","عمليتان منفصلتان: سجّل الشراء أولاً، ثم اختر السيارة نفسها عند تسجيل البيع.",actions)+
+    const sellerOpen=(state.cars||[]).filter(car=>carSellerRemaining(car)>0).sort((a,b)=>carSellerRemaining(b)-carSellerRemaining(a));
+    const sellerTotal=sellerOpen.reduce((sum,car)=>sum+carSellerRemaining(car),0);
+    const sellerSection='<section class="panel section-gap"><div class="partner-balance-head"><div><h3>مستحقات البائعين</h3><p class="panel-note">المبالغ التي ما زالت على المعرض للبائعين، ولا تُخصم من الخزنة إلا عند تسجيل دفعة فعلية.</p></div>'+badge(sellerOpen.length+" مستحق مفتوح",sellerOpen.length?"warn":"ok")+'</div><div class="kpi-grid">'+kpi("إجمالي المتبقي للبائعين",money(sellerTotal),"التزامات شراء السيارات","red")+'</div>'+(sellerOpen.length?'<div class="data-list">'+sellerOpen.map(car=>'<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(car.sellerName||"بائع غير محدد")+'</div><div class="data-card-sub">'+esc(car.model||"سيارة")+' · '+esc(car.chassis||"بدون رقم شاسيه")+'</div></div>'+badge("مستحق للبائع","warn")+'</div><div class="data-card-grid"><div class="data-cell"><span>إجمالي الشراء</span><strong>'+money(car.purchasePrice)+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carSellerPaid(car.id))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="negative">'+money(carSellerRemaining(car))+'</strong></div><div class="data-cell"><span>موعد الاستحقاق</span><strong>'+dateText(car.sellerDueDate)+'</strong></div><div class="data-cell"><span>رقم البائع</span><strong>'+esc(car.sellerPhone||"—")+'</strong></div><div class="data-cell"><span>الشروط</span><strong>'+esc(car.sellerConditions||"—")+'</strong></div></div><div class="card-actions"><button class="btn btn-primary btn-small" data-action="pay-seller" data-id="'+esc(car.id)+'">تسجيل دفعة للبائع</button></div></article>').join("")+'</div>':empty("لا توجد مستحقات مفتوحة للبائعين."))+'</section>';
+    return heading("السيارات","عمليتان منفصلتان: سجّل الشراء أولاً، ثم اختر السيارة نفسها عند تسجيل البيع.",actions)+sellerSection+
       '<section class="panel section-gap"><div class="partner-balance-head"><div><h3>السيارات المتاحة للبيع</h3><p class="panel-note">هذه السيارات لم يتم تسجيل بيعها بعد، ويمكن اختيارها من نموذج البيع.</p></div>'+badge(available.length+" سيارة","gold")+'</div>'+
       (available.length?'<div class="data-list">'+available.map(carCard).join("")+'</div>':empty("لا توجد سيارات متاحة للبيع. استخدم زر شراء سيارة لإضافة سيارة جديدة."))+'</section>'+
       '<section class="panel section-gap"><div class="partner-balance-head"><div><h3>سجل السيارات المباعة</h3><p class="panel-note">سجلات البيع مرتبطة بالسيارات الأصلية، ولا يتم إنشاء نسخة أخرى من السيارة.</p></div>'+badge(sold.length+" سيارة","ok")+'</div>'+
@@ -2305,11 +2327,18 @@
     return '<section class="panel section-gap"><div class="partner-balance-head"><div><h3>متبقي ثمن السيارات المباعة</h3><p class="panel-note">تظهر هنا السيارات التي لها رصيد مستحق غير مقسم إلى أقساط. عند اكتمال التحصيل تختفي تلقائياً من المستحقات المفتوحة، ويظل سجل البيع محفوظاً.</p></div>'+badge(cars.length+" سيارة",cars.length?"gold":"ok")+'</div><div class="kpi-grid">'+kpi("إجمالي متبقي السيارات",money(total),"بدون جداول أقساط","red")+'</div>'+(cards?'<div class="data-list">'+cards+'</div>':empty("لا توجد سيارات عليها مبالغ متبقية خارج نظام الأقساط."))+'</section>';
   }
 
+  function renderSellerPayables() {
+    const cars=(state.cars||[]).filter(car=>carSellerRemaining(car)>0).sort((a,b)=>carSellerRemaining(b)-carSellerRemaining(a));
+    const total=cars.reduce((sum,car)=>sum+carSellerRemaining(car),0);
+    const cards=cars.map(car=>'<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(car.sellerName||"بائع غير محدد")+'</div><div class="data-card-sub">'+esc(car.model||"سيارة")+' · '+esc(car.chassis||"بدون رقم شاسيه")+'</div></div>'+badge("مستحق علينا","warn")+'</div><div class="data-card-grid"><div class="data-cell"><span>إجمالي المستحق</span><strong>'+money(car.purchasePrice)+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carSellerPaid(car.id))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="negative">'+money(carSellerRemaining(car))+'</strong></div><div class="data-cell"><span>موعد الاستحقاق</span><strong>'+dateText(car.sellerDueDate)+'</strong></div><div class="data-cell"><span>رقم البائع</span><strong>'+esc(car.sellerPhone||"—")+'</strong></div><div class="data-cell"><span>شروط التسليم</span><strong>'+esc(car.sellerConditions||"—")+'</strong></div></div><div class="card-actions"><button class="btn btn-primary btn-small" data-action="pay-seller" data-id="'+esc(car.id)+'">تسجيل دفعة للبائع</button></div></article>').join("");
+    return '<section class="panel section-gap"><div class="partner-balance-head"><div><h3>مستحقات البائعين</h3><p class="panel-note">التزامات شراء السيارات التي لم تُسدد بالكامل. كل دفعة مسجلة هنا مرتبطة بالسيارة والبائع.</p></div>'+badge(cars.length+" بائع / سيارة",cars.length?"warn":"ok")+'</div><div class="kpi-grid">'+kpi("إجمالي المتبقي للبائعين",money(total),"مستحق على المعرض","red")+'</div>'+(cards?'<div class="data-list">'+cards+'</div>':empty("لا توجد مبالغ مستحقة للبائعين حالياً."))+'</section>';
+  }
+
   function renderDebtsWorkspace() {
     const tabs='<div class="debt-tabs" role="tablist" aria-label="نوع المستحقات"><button type="button" class="debt-tab '+(debtSectionTab==="installments"?"is-active":"")+'" role="tab" aria-selected="'+(debtSectionTab==="installments"?"true":"false")+'" data-debt-tab="installments">الأقساط</button><button type="button" class="debt-tab '+(debtSectionTab==="debts"?"is-active":"")+'" role="tab" aria-selected="'+(debtSectionTab==="debts"?"true":"false")+'" data-debt-tab="debts">الذمم المالية</button></div>';
     const intro=heading("متابعة مستحقات العملاء","افصل بين الأقساط المجدولة والمتبقي من ثمن السيارات والذمم الأخرى.",'');
     if(debtSectionTab==="installments")return intro+tabs+renderInstallmentsTab();
-    return intro+tabs+renderCollection("debts","الذمم المالية المسجلة","الذمم المستقلة المسجلة على العملاء والجهات.",debtCard)+renderCarBalancesInDebts();
+    return intro+tabs+renderCollection("debts","الذمم المالية المسجلة","الذمم المستقلة المسجلة على العملاء والجهات.",debtCard)+renderCarBalancesInDebts()+renderSellerPayables();
   }
 
   function renderReceivables() {
@@ -2921,7 +2950,7 @@
       : '<span>أدخل سعر البيع والدفعة الأولى، وسيظهر المتبقي تلقائيًا عند تحديد حالة البيع.</span>';
     translateDOM(host);
   }
-  function openEditor(collection,id) {
+  function openEditor(collection,id,prefill) {
     const schema = schemas[collection];
     if (!schema) return;
     editingCollection = collection;
@@ -2933,12 +2962,14 @@
       return;
     }
     const defaults = {id:makeId(),date:today(),saleDate:today(),dueDate:today(),status:collection==="cars"||collection==="carPurchase"?"قيد البيع":(collection==="carSale"?"متبقي":(collection==="debts"?"قيد المتابعة":"")),paidAmount:0,saleInitialPayment:0,installmentCount:0,installments:[],purchasePrice:0,prepCost:0,salePrice:0,amount:0,totalAmount:0,deposited:0,withdrawn:0,profitLossAmount:0,partnerContribution:0};
-    const value = Object.assign({},defaults,item||{});
+    const value = Object.assign({},defaults,item||{},prefill||{});
+    if(collection==="carPurchase"&&item)value.purchaseInitialPayment=0;
     if((collection==="carSale"||collection==="cars")&&value.status==="كاش")value.status="خالص الثمن";
     if(collection==="carSale" && !Number(value.installmentDurationMonths))value.installmentDurationMonths=(Number(value.installmentYears)||0)*12+(Number(value.installmentMonths)||0);
     if((collection==="cars"||collection==="carPurchase") && item && !value.saleDate) value.saleDate=value.date||today();
     if(collection==="cars"||collection==="carPurchase")value.partnerAllocations=carPartnerAllocations(value);
     if(collection==="carSale")value.carId=String(item&&item.id||id||"");
+    const baseFields=collection==="carPurchase"&&item?schema.fields.filter(field=>!["purchaseInitialPayment","purchasePaymentMethod"].includes(field.key)):schema.fields;
     const fields = collection==="carSale"
       ? schema.fields.map(field=>field.key==="carId"
         ? Object.assign({},field,{options:[{value:"",label:"— اختر السيارة المتاحة —"}].concat((state.cars||[]).filter(car=>!isSoldCar(car)||String(car.id)===String(value.carId||"")).map(car=>({value:String(car.id),label:String(car.model||"سيارة")+" · "+String(car.chassis||"")+" · شراء "+money(car.purchasePrice)})))})
@@ -2955,7 +2986,7 @@
           ? schema.fields.map(field=>field.key==="carId"
             ? Object.assign({},field,{options:[{value:"",label:"— اختر السيارة —"}].concat(state.cars.filter(car=>!isSoldCar(car)||String(car.id)===String(value.carId||"")).map(car=>({value:String(car.id),label:String(car.model||"سيارة")+" · "+String(car.chassis||"")})))})
             : field)
-          : schema.fields;
+          : baseFields;
     $("editorTitle").textContent = (item ? "تعديل " : "إضافة ") + schema.title;
     $("editorFields").innerHTML = fields.map(field=>{
       const val = value[field.key] == null ? "" : value[field.key];
@@ -3028,6 +3059,8 @@
       if(field.key==="partnerAllocations"||field.type==="installments")return;
       const raw=form.get(field.key);data[field.key]=field.type==="number"?num(raw):String(raw||"").trim();
     });
+    const creatingCarPurchase=editorType==="carPurchase"&&!editingId;
+    const purchaseInitialPayment=creatingCarPurchase?amount(data.purchaseInitialPayment):0;
     if(editorType==="carSale")data.installments=Array.from($("editorFields").querySelectorAll(".installment-field-wrap:not([hidden]) [data-installment-amount]")).map(input=>{const index=input.dataset.installmentAmount;const date=$("editorFields").querySelector('[data-installment-date="'+index+'"]');return {amount:num(input.value),dueDate:date?date.value:""};});
     if(editorType==="carPurchase" || collection==="cars"){
       const allocations=[];
@@ -3072,8 +3105,10 @@
       Object.assign(data,merged);
       editingId=String(selectedCar.id);
     } else if(editorType==="carPurchase"){
+      if(amount(data.purchaseInitialPayment)>amount(data.purchasePrice)+0.0001){toast("المبلغ المدفوع للبائع وقت العقد لا يمكن أن يتجاوز إجمالي سعر الشراء.","error");return;}
       data.salePrice=0;data.saleInitialPayment=0;data.salePaymentMethod="نقداً";data.saleDate="";
       data.status="قيد البيع";data.customer="";data.phone="";data.nextDueDate="";
+      data.sellerConditions=data.sellerConditions||"المفتاح الإسبير، شهادة المخالفات، وتوكيل البيع.";
     }
     const originalDate = recordDate(originalRecord);
     const proposedDate = editorType==="carSale"?recordDate({date:data.saleDate}):recordDate(data);
@@ -3140,8 +3175,8 @@
           transaction_date:data.date,direction:definition.direction,category:definition.category,
           payment_method:paymentMethod,amount:amountValue,
           car_id:car?String(car.id):null,
-          person_name:data.person_name || (car?car.customer||"": ""),
-          description:movementDescription,
+          person_name:data.person_name || (car?(definition.category==="car_purchase"?(car.sellerName||""):(car.customer||"")): ""),
+          description:movementDescription || (definition.category==="car_purchase"?"سداد مستحقات البائع عن "+String(car&&car.model||"السيارة"):data.category),
           reference:data.reference || null,
           source_type:sourceType,source_id:sourceId,is_legacy:false
         });
@@ -3252,7 +3287,26 @@
     render();
     const ok = await saveState(false);
     if (!ok) { state = previous; render(); }
-    else { editingCollection=null; editingId=null; render(); }
+    else {
+      const newCar=creatingCarPurchase?(state.cars||[]).find(car=>String(car.id)===String(data.id)):null;
+      editingCollection=null; editingId=null; render();
+      if(creatingCarPurchase&&purchaseInitialPayment>0&&newCar){
+        try{
+          await insertFinancialTransaction({
+            transaction_date:newCar.date||today(),direction:"outflow",category:"car_purchase",
+            payment_method:dbPaymentMethod(newCar.purchasePaymentMethod),amount:purchaseInitialPayment,
+            car_id:String(newCar.id),person_name:newCar.sellerName||"",
+            description:"دفعة للبائع وقت عقد شراء السيارة "+String(newCar.model||""),
+            source_type:"car_purchase",source_id:String(newCar.id),
+            source_key:"car-purchase-initial:"+String(newCar.id),is_legacy:false
+          });
+          render();
+          toast("تم حفظ شراء السيارة وتسجيل دفعة العقد في دفتر الحركة والخزينة.","success");
+        }catch(error){
+          toast("تم حفظ السيارة، لكن تعذر تسجيل دفعة العقد في دفتر الحركة: "+(error.message||"راجع دفتر الحركة قبل إعادة تسجيلها."),"error");
+        }
+      }
+    }
   }
   async function deleteItem(collection,id) {
     if (saving) { toast("هناك عملية حفظ جارية؛ انتظر حتى تنتهي.", "error"); return; }
@@ -3725,6 +3779,15 @@
     else if(action==="edit-car-purchase")openEditor("carPurchase",btn.dataset.id);
     else if(action==="edit-car-sale")openEditor("carSale",btn.dataset.id);
     else if(action==="add-financial-transaction")openEditor("financialTransactions");
+    else if(action==="pay-seller"){
+      const car=(state.cars||[]).find(item=>String(item.id)===String(btn.dataset.id));
+      if(!car||carSellerRemaining(car)<=0){toast("لا يوجد متبقٍ مستحق لهذا البائع على السيارة المحددة.","error");return;}
+      openEditor("financialTransactions",null,{
+        date:today(),category:"سداد ثمن شراء سيارة",payment_method:"نقداً",
+        amount:carSellerRemaining(car),car_id:String(car.id)+"|"+String(car.model||"سيارة"),
+        person_name:car.sellerName||"",description:"سداد مستحقات البائع عن شراء السيارة "+String(car.model||"")
+      });
+    }
     else if(action==="print-financial-receipt")printFinancialReceipt(btn.dataset.id);
     else if(action==="reverse-financial-transaction"){
       const tx=financialTransactions.find(item=>String(item.id)===String(btn.dataset.id));
