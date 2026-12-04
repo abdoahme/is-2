@@ -2912,8 +2912,8 @@
     if(!carSelect||!installmentSelect)return;
     let cars=state.cars||[];
     if(category==="تحصيل من عميل"){
-      if(collectionType==="تحصيل أقساط")cars=cars.filter(car=>isSoldCar(car)&&Array.isArray(car.installments)&&car.installments.length>0&&carRemaining(car)>0&&installmentPaymentBreakdown(car).some(row=>row.remaining>0));
-      else if(collectionType==="تحصيل متبقي بيع سيارة كاش")cars=cars.filter(car=>isSoldCar(car)&&(!Array.isArray(car.installments)||car.installments.length===0)&&carRemaining(car)>0);
+      if(collectionType==="تحصيل أقساط")cars=cars.filter(car=>isSoldCar(car)&&String(car.status||"").trim()==="تقسيط"&&Array.isArray(car.installments)&&car.installments.length>0&&carRemaining(car)>0&&installmentPaymentBreakdown(car).some(row=>row.remaining>0));
+      else if(collectionType==="تحصيل متبقي بيع سيارة كاش")cars=cars.filter(car=>isSoldCar(car)&&String(car.status||"").trim()!=="تقسيط"&&carRemaining(car)>0);
       else cars=[];
     }
     const previousCar=carSelect.value;
@@ -3157,7 +3157,7 @@
           movementDescription=data.description||("تحصيل القسط رقم "+installmentNumber+" من "+String(car.model||"السيارة"));
           paymentMethod="cash";
         }else if(data.collection_type==="تحصيل متبقي بيع سيارة كاش"){
-          if(Array.isArray(car.installments)&&car.installments.length>0){toast("هذه السيارة مباعة بالتقسيط؛ اختر تحصيل قسط من قائمة الأقساط.", "error");return;}
+          if(String(car.status||"").trim()==="تقسيط"){toast("هذه السيارة مباعة بالتقسيط؛ اختر تحصيل قسط من قائمة الأقساط.", "error");return;}
           const remaining=carRemaining(car);
           if(remaining<=0||amountValue>remaining+0.0001){toast("المبلغ يتجاوز باقي ثمن السيارة أو أن السيارة مسددة بالكامل.", "error");return;}
           sourceType="car_balance";
