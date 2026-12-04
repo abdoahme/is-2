@@ -926,3 +926,16 @@ html[dir="ltr"] .receipt-signatures{text-align:center}
 #employeeCustomerForm input[type=file]{padding:12px;background:var(--panel2);border:1px dashed var(--line);border-radius:10px;width:100%}
 
 .installment-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.installment-row{display:grid;gap:6px;color:#344258;font-size:12px;font-weight:800}.installment-row input{width:100%;background:#fff;color:#202b3b;border:1px solid #d7deea;border-radius:12px;padding:11px 12px;box-shadow:0 2px 7px rgba(29,43,67,.035)}.installment-row input:focus{outline:none;border-color:#9a6a24;box-shadow:0 0 0 3px rgba(154,106,36,.12)}.installment-field-wrap{min-width:0}.installment-field-wrap .panel-note{grid-column:1/-1}@media(max-width:640px){.installment-editor{grid-template-columns:1fr}}
+
+/* Customer receivables: clear separation between installment schedules and other debts */
+.debt-tabs{display:flex;gap:10px;padding:6px;margin:14px 0 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);width:100%}
+.debt-tab{flex:1;min-height:44px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-weight:900;cursor:pointer}
+.debt-tab.is-active{background:var(--panel);border-color:var(--line);color:var(--text);box-shadow:0 2px 8px rgba(20,35,55,.07)}
+.installment-group-card{gap:12px}
+.installment-schedule-list{display:grid;gap:8px;margin-top:4px}
+.installment-schedule-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.installment-schedule-item>div:first-child{display:grid;gap:3px}
+.installment-schedule-item small{color:var(--muted);font-size:11px}
+.installment-schedule-values{display:grid;gap:3px;text-align:left;white-space:nowrap}
+.installment-schedule-values span{font-size:11px}
+@media(max-width:600px){.debt-tabs{gap:6px}.debt-tab{font-size:13px}.installment-schedule-item{grid-template-columns:minmax(0,1fr) auto;gap:8px}.installment-schedule-item>.badge{grid-column:1/-1;justify-self:start}.installment-schedule-values{font-size:12px}}
