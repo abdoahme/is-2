@@ -2265,6 +2265,7 @@
     const cars=(state.cars||[]).filter(car=>isSoldCar(car)&&Array.isArray(car.installments)&&car.installments.length>0&&carRemaining(car)>0)
       .filter(car=>!query||[car.customer,car.model,car.chassis,car.phone].some(value=>String(value||"").toLowerCase().includes(query)));
     const totalRemaining=cars.reduce((sum,car)=>sum+carRemaining(car),0);
+    let remainingInstallmentCount=0;
     const scheduleCards=cars.map(car=>{
       let paidForSchedule=Math.max(0,carPaid(car)-amount(car.saleInitialPayment));
       const rows=car.installments.map((entry,index)=>{
@@ -2277,11 +2278,12 @@
         return {index:index+1,amount:installmentAmount,paid,remaining,dueDate,isLate};
       });
       const openRows=rows.filter(row=>row.remaining>0);
+      remainingInstallmentCount+=openRows.length;
       const lateRows=openRows.filter(row=>row.isLate);
       const scheduleRemaining=rows.reduce((sum,row)=>sum+row.remaining,0);
       return '<article class="data-card installment-group-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(car.model||"سيارة")+'</div><div class="data-card-sub">العميل: '+esc(car.customer||"غير محدد")+' · '+(car.phone?'هاتف '+esc(car.phone):'لا يوجد هاتف مسجل')+'</div></div>'+badge(openRows.length+' دفعة متبقية',lateRows.length?'warn':(openRows.length?'gold':'ok'))+'</div><div class="data-card-grid"><div class="data-cell"><span>سعر البيع</span><strong>'+money(car.salePrice)+'</strong></div><div class="data-cell"><span>إجمالي المسدد</span><strong class="positive">'+money(carPaid(car))+'</strong></div><div class="data-cell"><span>متبقي السيارة</span><strong class="negative">'+money(carRemaining(car))+'</strong></div><div class="data-cell"><span>دفعات متأخرة</span><strong class="'+(lateRows.length?'negative':'positive')+'">'+lateRows.length+'</strong></div></div><div class="installment-schedule-list">'+rows.map(row=>'<div class="installment-schedule-item"><div><strong>الدفعة '+row.index+'</strong><small>'+(row.dueDate?'الاستحقاق '+dateText(row.dueDate):'بدون تاريخ استحقاق')+'</small></div><div class="installment-schedule-values"><strong>'+money(row.amount)+'</strong><span class="'+(row.remaining>0?'negative':'positive')+'">'+(row.remaining>0?'متبقي '+money(row.remaining):'تم السداد')+'</span></div>'+badge(row.remaining<=0?'مسدد':(row.isLate?'متأخر':'قادم'),row.remaining<=0?'ok':(row.isLate?'warn':'gold'))+'</div>').join("")+'</div><div class="summary-line"><span>المتبقي حسب جدول الدفعات</span><strong class="'+(scheduleRemaining>0?'negative':'positive')+'">'+money(scheduleRemaining)+'</strong></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit-car-sale" data-id="'+esc(car.id)+'">فتح السيارة وتسجيل دفعة</button></div></article>';
     }).join("");
-    return '<div class="kpi-grid">'+kpi("سيارات بالتقسيط",cars.length,"لها دفعات غير مسددة","")+kpi("إجمالي المتبقي بالأقساط",money(totalRemaining),"من سجل بيع السيارات","red")+kpi("إجمالي الدفعات المتبقية",cars.reduce((sum,car)=>sum+car.installments.filter((entry)=>amount(entry&&entry.amount)>0).length,0),"يشمل الدفعات المسددة وغير المسددة","")+'</div>'+(scheduleCards?'<div class="data-list">'+scheduleCards+'</div>':empty(query?"لا توجد سيارات بالتقسيط مطابقة للبحث.":"لا توجد أقساط سيارات مفتوحة حالياً."));
+    return '<div class="kpi-grid">'+kpi("سيارات بالتقسيط",cars.length,"لها دفعات غير مسددة","")+kpi("إجمالي المتبقي بالأقساط",money(totalRemaining),"من سجل بيع السيارات","red")+kpi("إجمالي الدفعات المتبقية",remainingInstallmentCount,"يشمل الدفعات المسددة وغير المسددة","")+'</div>'+(scheduleCards?'<div class="data-list">'+scheduleCards+'</div>':empty(query?"لا توجد سيارات بالتقسيط مطابقة للبحث.":"لا توجد أقساط سيارات مفتوحة حالياً."));
   }
 
   function renderCarBalancesInDebts() {
