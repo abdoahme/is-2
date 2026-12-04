@@ -36,6 +36,7 @@
   let uiLanguage="ar";
   try{const saved=window.localStorage.getItem("is-motors-language");if(saved==="en"||saved==="ar")uiLanguage=saved;}catch(_){}
   const LANGUAGE_PAIRS=[["نظام الإدارة والحسابات","Management & Accounts System"],["نظام الإدارة المالية","Financial Management System"],["إدارة المعرض والحسابات","Showroom & Accounts Management"],["اتصال مشفّر بقاعدة البيانات السحابية","Encrypted cloud database connection"],["جاري الاتصال بالنظام وقاعدة البيانات...","Connecting to the system and database..."],["جارٍ التحقق من صلاحية الحساب...","Checking account permissions..."],["اختر القسم الذي تريد إدارته","Choose the section you want to manage"],["القائمة الرئيسية","Main Menu"],["نظرة عامة","Overview"],["إدارة المعرض","Showroom"],["الحسابات والشركاء","Accounts & Partners"],["التشغيل والرقابة","Operations & Control"],["لوحة الإدارة","Administration"],["التقارير والنظام","Reports & System"],["لوحة التحكم","Dashboard"],["ابحث في الصفحة الحالية...","Search this page..."],["تصدير CSV","Export CSV"],["الرئيسية","Home"],["السيارات","Vehicles"],["المصروفات","Expenses"],["مصروفات التشغيل","Operating Expenses"],["المبالغ المتبقية","Outstanding Balances"],["الذمم والأقساط","Debts & Installments"],["رأس المال والخزينة","Capital & Treasury"],["حركة الشركاء","Partner Movements"],["دفتر الحركة والخزينة","Cashbook & Treasury"],["مخزون السيارات والأرباح","Vehicle Inventory & Profits"],["حسابات العملاء","Customer Accounts"],["التنبيهات والاستحقاقات","Alerts & Due Dates"],["النسخ الاحتياطي","Backups"],["اقتراحات الإدارة","Management Suggestions"],["الموظفون والصلاحيات","Staff & Permissions"],["سجل المراجعة","Audit Log"],["التقفيل الشهري","Monthly Closing"],["التقفيل السنوي","Annual Closing"],["طلبات الموظفين","Employee Requests"],["الإعدادات والروابط","Settings & Links"],["بوابة الموظف","Employee Portal"],["موظف","Employee"],["مدير النظام","System Administrator"],["البريد الإلكتروني","Email Address"],["كلمة المرور","Password"],["تسجيل الدخول","Sign In"],["جارٍ تسجيل الدخول...","Signing in..."],["سجّل الدخول للوصول إلى لوحة المعرض حسب صلاحية حسابك.","Sign in to access the showroom dashboard according to your account permissions."],["خروج","Sign Out"],["متصل","Connected"],["لا يوجد اتصال","Offline"],["تم الحفظ","Saved"],["حفظ التعديلات","Saving Changes"],["تحميل البيانات","Loading Data"],["تحميل الدفاتر المالية","Loading Financial Records"],["تم تحميل الدفاتر","Financial Records Loaded"],["حالة الاتصال","Connection Status"],["المستخدم الحالي","Current User"],["الصلاحية","Permission"],["قاعدة البيانات","Database"],["Supabase متصل","Supabase Connected"],["موجود ومحفوظ","Available and Saved"],["نسخة احتياطية للبيانات","Data Backup"],["تنزيل نسخة احتياطية","Download Backup"],["الموقع الرئيسي","Main Website"],["الكود البرمجي على GitHub","Source Code on GitHub"],["النشر والاستضافة على Vercel","Deployment & Hosting on Vercel"],["قاعدة البيانات والصلاحيات","Database & Permissions"],["الإشعارات","Notifications"],["إغلاق","Close"],["تفعيل إشعارات الهاتف","Enable Phone Notifications"],["تصل حتى عند إغلاق الموقع بعد السماح بها","Delivered after permission, even when the site is closed"],["تمييز كمقروء","Mark as Read"],["تمت المراجعة","Reviewed"],["مقروء","Read"],["غير مقروء","Unread"],["لا توجد إشعارات حتى الآن.","There are no notifications yet."],["فتح مركز الإشعارات","Open Notification Center"],["إضافة سجل","Add Record"],["تعديل البيانات","Edit Data"],["حفظ البيانات","Save Data"],["إلغاء","Cancel"],["السيارة","Vehicle"],["المصروف","Expense"],["بيان السيارة / الموديل","Vehicle / Model"],["تاريخ الحركة","Transaction Date"],["رقم الشاسيه","Chassis Number"],["سعر الشراء","Purchase Price"],["اسم الشريك المساهم (اختياري)","Contributing Partner (Optional)"],["مبلغ مساهمة الشريك","Partner Contribution"],["نسبة ربح الشريك المتفق عليها % (اختياري)","Agreed Partner Profit Share % (Optional)"],["طريقة إيداع الشراكة","Partner Deposit Method"],["عمولة سيارة","Car Commission"],["اسم السمسار","Broker Name"],["رقم تليفون السمسار","Broker Phone"],["إجمالي سعر البيع","Total Sale Price"],["تاريخ البيع","Sale Date"],["المبلغ المدفوع عند البيع (الدفعة الأولى)","Amount Paid at Sale (Initial Payment)"],["طريقة تحصيل الدفعة الأولى","Initial Payment Method"],["إجمالي المدفوع المتوقع:","Expected Total Paid:"],["المتبقي من سعر البيع:","Remaining Sale Balance:"],["أدخل سعر البيع والدفعة الأولى، وسيظهر المتبقي تلقائيًا عند تحديد حالة البيع.","Enter the sale price and initial payment; the remaining balance appears automatically when the sale status is selected."],["حالة السيارة","Vehicle Status"],["موعد القسط القادم (اختياري)","Next Installment Date (Optional)"],["اسم العميل","Customer Name"],["رقم الهاتف","Phone Number"],["ملاحظات","Notes"],["التاريخ","Date"],["بند المصروف","Expense Category"],["البيان","Description"],["المبلغ","Amount"],["طريقة الدفع","Payment Method"],["المستلم / المورد","Recipient / Supplier"],["السيارة المرتبطة بالصيانة","Vehicle Linked to Maintenance"],["المبلغ المضاف إلى تجهيز السيارة","Amount Added to Vehicle Preparation"],["اختر السيارة","Select Vehicle"],["— اختر السيارة —","— Select Vehicle —"],["لا توجد سيارات متاحة؛ سجّل سيارة بحالة قيد البيع أولاً.","No vehicles are available. Add a vehicle with For Sale status first."],["اختر سيارة متاحة من المخزون لربط مصروف الصيانة بها.","Select an available inventory vehicle to link this maintenance expense."],["يجب أن يكون مبلغ الصيانة أكبر من صفر.","Maintenance amount must be greater than zero."],["اختر السيارة المرتبطة بالصيانة.","Select the vehicle linked to this maintenance expense."],["سيارة بدون اسم","Unnamed Vehicle"],["بدون عميل","No Customer"],["غير محدد","Not Specified"],["غير مصنف","Uncategorized"],["إيجار","Rent"],["رواتب وأجور","Salaries & Wages"],["كهرباء ومرافق","Utilities"],["مستلزمات","Supplies"],["صيانة","Maintenance"],["تسويق وإعلانات","Marketing & Advertising"],["انتقالات","Transportation"],["رسوم حكومية","Government Fees"],["أخرى","Other"],["نقداً","Cash"],["تحويل بنكي","Bank Transfer"],["شيك","Cheque"],["بطاقة","Card"],["نقداً بالخزينة","Cash in Treasury"],["شيك بنكي","Bank Cheque"],["إيداع بنكي مباشر","Direct Bank Deposit"],["رصيد افتتاحي","Opening Balance"],["قيد البيع","For Sale"],["كاش","Cash Sale"],["متبقي","Balance Due"],["تقسيط","Installments"],["مباع","Sold"],["منتظم","On Track"],["متأخر","Overdue"],["قيد المتابعة","Follow-up"],["تم السداد","Paid"],["تكلفة الشراء والتجهيز","Purchase & Preparation Cost"],["تكلفة التجهيز","Preparation Cost"],["سعر البيع","Sale Price"],["المدفوع","Paid"],["المتبقي","Remaining"],["المبلغ المدفوع","Amount Paid"],["إدارة بيانات الشراء والبيع والتحصيل والمبالغ المتبقية.","Manage vehicle purchases, sales, collections, and outstanding balances."],["تسجيل ومراجعة كل المصروفات الفعلية للمعرض.","Record and review all actual showroom expenses."],["الشريك / المودع","Partner / Depositor"],["طبيعة المبلغ","Balance Type"],["اسم العميل / الجهة","Customer / Entity Name"],["إجمالي المبلغ","Total Amount"],["المبلغ المسدد","Amount Settled"],["تاريخ الاستحقاق","Due Date"],["نوع الحركة","Transaction Type"],["المودع (داخل)","Deposited (In)"],["المسحوب (خارج)","Withdrawn (Out)"],["طريقة المعاملة","Payment Method"],["رقم الإيصال","Receipt Number"],["نوع الربح / الخسارة","Profit / Loss Type"],["قيمة الربح / الخسارة","Profit / Loss Amount"],["تحصيل من عميل","Customer Collection"],["سداد ثمن شراء سيارة","Vehicle Purchase Payment"],["سداد تجهيز سيارة","Vehicle Preparation Payment"],["حركة واردة أخرى","Other Inflow"],["حركة منصرفة أخرى","Other Outflow"],["إيداع رأس مال","Capital Deposit"],["زيادة رأس مال","Capital Increase"],["مسحوبات أرباح شركاء","Partner Profit Withdrawals"],["مسحوبات شخصية شركاء","Partner Personal Withdrawals"],["تمويل إضافي / جاري شريك","Additional Partner Funding"],["استرداد مسحوبات","Withdrawal Reversal"],["لنا (مستحق للمعرض)","Receivable (Due to Showroom)"],["علينا (مستحق على المعرض)","Payable (Due from Showroom)"],["نقداً من الخزينة","Cash from Treasury"],["تم حفظ التعديلات في قاعدة البيانات.","Changes saved to the database."],["تم تسجيل الحركة المالية في الدفتر.","Financial transaction recorded in the ledger."],["تم اعتماد الطلب وإضافته للمصروفات.","Request approved and added to expenses."],["تم إرسال الطلب بنجاح إلى الإدارة.","Request successfully sent to management."],["مجمل الربح","Gross Profit"],["صافي الربح","Net Profit"],["صافي النتيجة","Net Result"],["مصروفات الفترة","Period Expenses"],["مصروفات التشغيل","Operating Expenses"],["تكلفة السيارات المباعة","Cost of Sold Vehicles"],["إيرادات البيع","Sales Revenue"],["إيرادات بيع السيارات","Vehicle Sales Revenue"],["النسخ المحفوظة","Saved Backups"],["النسخ اليومية","Daily Backups"],["النسخ اليدوية","Manual Backups"],["إنشاء نسخة الآن","Create Backup Now"],["تنزيل JSON","Download JSON"],["لا توجد بيانات مسجلة حتى الآن.","No records have been added yet."],["لا توجد بيانات مسجلة.","No records have been added."],["لا توجد مصروفات مسجلة في الفترة المحددة.","No expenses recorded in the selected period."],["لا توجد سيارات مسجلة بعد.","No vehicles have been recorded yet."],["لم تُسجّل مساهمات شركاء بعد.","No partner contributions have been recorded yet."],["مراجعة وتقفيل الشهر","Review & Close Month"],["اعتماد التقفيل السنوي","Approve Annual Closing"],["إعادة فتح الشهر بسبب موثّق","Reopen Month with Documented Reason"],["إعادة فتح السنة بسبب موثّق","Reopen Year with Documented Reason"],["طباعة / حفظ PDF","Print / Save PDF"],["طباعة الكشف","Print Report"],["عرض كل الاقتراحات","View All Suggestions"],["المساعد الذكي للإدارة","Management AI Assistant"],["جارٍ التحليل...","Analyzing..."],["إرسال","Send"],["خاص بالمدير","Admin Only"],["تنبيهات الإدارة","Management Alerts"],["مؤشر صحة الإدارة والرقابة المالية","Management Health & Financial Control"],["تحليل مصروفات التشغيل حسب البند","Operating Expense Analysis by Category"],["طلبات الموظفين المعلقة","Pending Employee Requests"],["مطابقة الخزينة","Cash Reconciliation"],["مساهمة شريك في شراء سيارة","Partner Contribution to Vehicle Purchase"],["هل تريد حذف هذا السجل؟ لا يمكن التراجع بعد الحفظ.","Delete this record? This cannot be undone after saving."],["العربية","Arabic"]];
+  LANGUAGE_PAIRS.push(...[["نوع التحصيل","Collection Type"],["دفع كاش","Cash Installment Payment"],["متبقي / تكملة ثمن شراء سيارة","Remaining / Additional Vehicle Sale Balance"],["اختر القسط","Select Installment"],["مدفوع جزئيًا","Partially Paid"],["تحصيل قسط من عميل","Customer Installment Collection"],["تحصيل باقي ثمن السيارة","Vehicle Sale Balance Collection"]]);
   LANGUAGE_PAIRS.push(["نسخ مجدولة تلقائيًا كل يوم","Automatically scheduled every day"]);
   LANGUAGE_PAIRS.push(["سلة المحذوفات","Recycle Bin"],["استعادة السجل","Restore record"],["لا توجد سجلات محذوفة قابلة للاستعادة.","No deleted records are available to restore."],["العناصر المحذوفة محفوظة هنا ويمكن استعادتها دون إعادة إدخالها.","Deleted items are kept here and can be restored without re-entering them."],["محذوف","Deleted"],["هل تريد نقل هذا السجل إلى سلة المحذوفات؟ يمكنك استعادته لاحقًا.","Move this record to the recycle bin? You can restore it later."]);
   LANGUAGE_PAIRS.push(...[[["رأس المال ","Capital "],["أرباح مستحقة ","Earned profit "],["مسحوبات ","Withdrawals "],["الرصيد المتاح = رأس المال + أرباح السيارات المباعة والمربحة حسب النسبة المتفق عليها − المسحوبات.","Available balance = capital + returns from sold, profitable cars at the agreed rate − withdrawals."],["يُحتسب عائد الشريك على رأس ماله بالنسبة المتفق عليها بعد بيع السيارة وتحقيق ربح، وبحد أقصى لا يتجاوز ربح السيارة الفعلي.","Partner return is calculated on contributed capital at the agreed rate after a profitable sale, capped at the vehicle’s actual profit."],["عائد على رأس المال حسب النسبة المتفق عليها","Return on capital at the agreed rate"],"التقارير والتقفيل","Reports & Closing"],["إجمالي أسعار السيارات","Total Vehicle Prices"],["إجمالي التحصيل","Total Collections"],["الذمم المستحقة لنا","Receivables Due to Us"],["إجمالي المتبقي","Total Outstanding"],["الذمة / القسط","Debt / Installment"],["الشريك","Partner"],["الذمة","Debt"],["السيارة المرتبطة (عند الحاجة)","Linked Vehicle (If Needed)"],["اسم العميل / المورد","Customer / Supplier Name"],["رقم الإيصال / المرجع","Receipt / Reference Number"],["حركة مالية جديدة","New Financial Transaction"],["سحب من رصيد شريك","Partner Balance Withdrawal"],["تاريخ السحب","Withdrawal Date"],["مبلغ السحب","Withdrawal Amount"],["طريقة الصرف","Disbursement Method"],["بيان السحب","Withdrawal Description"],["ربح من شخص","Profit from Person"],["خسارة لشخص","Loss for Person"],["أرباح من أشخاص","Profits from Individuals"],["خسائر لأشخاص","Losses for Individuals"],["لنا","Receivable"],["علينا","Payable"],["سيارات","Vehicles"],["مصروفات","Expenses"],["ذمم","Debts"],["رأس المال","Capital"],["غير متاح","Not Available"],["غير مسجل","Not Recorded"],["عام","General"],["بدون اسم","No Name"],["وارد","Inflow"],["منصرف","Outflow"],["مسدد","Paid"],["استحقاق","Due"],["تعديل","Edit"],["حذف","Delete"],["تقفيل","Closing"],["إعادة فتح","Reopen"],["نسخة تلقائية يومية","Automatic Daily Backup"],["لا توجد سيارات مسجلة.","No vehicles have been registered."],["مجموع أسعار السيارات التي سُجلت بحالة بيع داخل الفترة.","Total sale prices of vehicles marked as sold during the period."],["الشراء والتجهيز للسيارات المباعة في الفترة.","Purchase and preparation cost of vehicles sold during the period."],["المخزون غير المباع","Unsold Inventory"],["قيمة الشراء والتجهيز للسيارات التي لم تُسجل كمباعة.","Purchase and preparation value of vehicles not marked as sold."],["مجمل ربح أو خسارة السيارات","Gross Vehicle Profit or Loss"],["الإيرادات ناقص تكلفة السيارات المباعة.","Revenue minus the cost of vehicles sold."],["مجموع المصروفات المسجلة في الفترة.","Total expenses recorded during the period."],["الأرباح الإضافية المسجلة في حركة رأس المال.","Additional profits recorded in capital movements."],["الخسائر الإضافية المسجلة في حركة رأس المال.","Additional losses recorded in capital movements."],["تحصيلات العملاء المؤرخة في الفترة","Customer collections dated within the period"],["مجموع قيود التحصيل الفعلية المؤرخة داخل الفترة، بعد تسويات العكس.","Total actual collection entries dated within the period, after reversals."],["مدفوعات شراء السيارات في الفترة","Vehicle purchase payments during the period"],["المدفوعات المسجلة في دفتر الحركة لشراء السيارات.","Payments recorded in the cashbook for vehicle purchases."],["مدفوعات تجهيز السيارات في الفترة","Vehicle preparation payments during the period"],["المدفوعات المسجلة في دفتر الحركة لتجهيز السيارات.","Payments recorded in the cashbook for vehicle preparation."],["صافي الحركة النقدية في الفترة","Net cash movement during the period"],["عميل غير محدد","Unspecified Customer"],["صافي نتيجة النشاط","Net Operating Result"],["قبل المصروفات التشغيلية","Before Operating Expenses"],["للفترة المقارنة","For Comparison Period"],["من أول الشهر","Since Start of Month"],["السنة ","Year "],["اختر الشهر","Select Month"],["اختر السنة","Select Year"],["البيانات المحفوظة في قاعدة البيانات","Data Saved in Database"],["لا توجد تنبيهات إدارية حالية","There are no current management alerts"],["مؤشر صحة الإدارة","Management Health Score"],["المصروفات غير المعتادة","Unusual Expenses"],["الطلبات المعلقة","Pending Requests"],["إجمالي الإيداعات","Total Deposits"],["إجمالي المسحوبات","Total Withdrawals"],["صافي الحركة بعد الأرباح والخسائر","Net Movement After Profits and Losses"],["السيارات المباعة","Sold Vehicles"],["عدد السيارات المسجلة","Number of Registered Vehicles"],["عدد السيارات المباعة","Number of Sold Vehicles"],["إجمالي المبالغ المتبقية للسيارات","Total Outstanding Vehicle Balances"],["حالة التقفيل المالي","Financial Closing Status"],["الشهر مقفل حسب السجل المحفوظ","Month Closed According to Saved Record"],["الشهر مفتوح حسب السجل المحفوظ","Month Open According to Saved Record"],["السنة مقفلة حسب السجل المحفوظ","Year Closed According to Saved Record"],["السنة غير مقفلة حسب السجل المحفوظ","Year Open According to Saved Record"],["اختر سنة أو شهرًا محددًا لعرض مقارنة تلقائية مع الفترة السابقة.","Choose a specific year or month to compare automatically with the previous period."],["تفصيل مصروفات الفترة حسب البند","Period Expenses by Category"],["مصروفات الفترة المختارة مرتبة من الأعلى إلى الأقل.","Selected period expenses ordered from highest to lowest."],["مقارنة الأداء بالفترة السابقة","Performance Comparison with Previous Period"],["مقارنة الأداء","Performance Comparison"],["ملخص حركة الفترة","Period Movement Summary"],["مسحوبات رأس المال","Capital Withdrawals"],["مبلغ الشراكة","Partner Contribution"],["قيمة الحركة","Movement Amount"],["تاريخ الإنشاء","Creation Date"],["موظفون نشطون","Active Employees"],["حسابات موقوفة","Suspended Accounts"],["كل الحسابات","All Accounts"],["إيقاف الوصول","Suspend Access"],["تفعيل الوصول","Enable Access"],["آخر طلب","Last Request"],["طلبات معتمدة","Approved Requests"],["طلبات معلقة","Pending Requests"],["إجمالي طلبات المصروفات","Total Expense Requests"],["طباعة الملخص","Print Summary"],["تغير صافي النتيجة","Change in Net Result"],["المبيعات السابقة","Previous Sales"],["المصروفات السابقة","Previous Expenses"],["صافي النتيجة السابقة","Previous Net Result"],["الشهر المفتوح للمراجعة","Month Open for Review"],["الفترة مفتوحة للمراجعة","Period Open for Review"],["تم التقفيل في","Closed on"],["وقت التقفيل","Closing Time"],["نفّذ التقفيل","Closed By"],["لا توجد سجلات مسجلة.","No records have been recorded."],["خطأ غير معروف","Unknown error"],["خطأ غير محدد","Unspecified error"],["صيانة مرتبطة","Linked Maintenance"],["أضيف إلى تكلفة تجهيز السيارة","Added to Vehicle Preparation Cost"],["لا يمكن حذف سيارة مرتبطة بمصاريف صيانة مسجلة. احذف أو انقل مصروفات الصيانة المرتبطة أولاً.","A vehicle with recorded maintenance expenses cannot be deleted. Remove or reassign its linked maintenance expenses first."]]);
@@ -200,9 +201,11 @@
       fields:[
         {key:"date",label:"تاريخ الحركة",type:"date",required:true},
         {key:"category",label:"نوع الحركة",type:"select",options:["تحصيل من عميل","سداد ثمن شراء سيارة","سداد تجهيز سيارة","حركة واردة أخرى","حركة منصرفة أخرى"],required:true},
+        {key:"collection_type",label:"نوع التحصيل",type:"select",options:["","دفع كاش","متبقي / تكملة ثمن شراء سيارة"],showWhen:{field:"category",value:"تحصيل من عميل"}},
         {key:"payment_method",label:"طريقة الدفع",type:"select",options:["نقداً","تحويل بنكي","شيك","بطاقة","أخرى"],required:true},
         {key:"amount",label:"المبلغ",type:"number",required:true},
-        {key:"car_id",label:"السيارة المرتبطة (عند الحاجة)",type:"select",options:[]},
+        {key:"car_id",label:"السيارة المرتبطة",type:"select",options:[]},
+        {key:"installment_index",label:"اختر القسط",type:"select",options:[""],showWhen:{field:"collection_type",value:"دفع كاش"}},
         {key:"person_name",label:"اسم العميل / المورد"},
         {key:"reference",label:"رقم الإيصال / المرجع"},
         {key:"description",label:"البيان والملاحظات",type:"textarea",full:true}
@@ -1119,7 +1122,7 @@
     if (financialLedgerLoaded && car && car.id) {
       return Math.max(0,financialTransactions.filter(tx=>
         String(tx.car_id||"")===String(car.id) &&
-        (tx.category==="car_collection" || (tx.category==="reversal" && ["car","car_collection","car_cash","car_sale_payment"].includes(tx.source_type)))
+        (tx.category==="car_collection" || (tx.category==="reversal" && ["car","car_collection","car_cash","car_sale_payment","car_installment","car_balance"].includes(tx.source_type)))
       ).reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0));
     }
     if (car.paidAmount === undefined || car.paidAmount === null || car.paidAmount === "") {
@@ -1128,6 +1131,24 @@
     return amount(car.paidAmount);
   }
   function carRemaining(car) { return isSoldCar(car) ? Math.max(0, amount(car.salePrice) - carPaid(car)) : 0; }
+  function installmentPaymentBreakdown(car) {
+    const schedule=Array.isArray(car&&car.installments)?car.installments:[];
+    const carId=String(car&&car.id||"");
+    const explicitPaid=schedule.map((entry,index)=>{
+      const sourceId=carId+":installment:"+(index+1);
+      const net=financialTransactions.filter(tx=>String(tx.car_id||"")===carId&&tx.source_type==="car_installment"&&String(tx.source_id||"")===sourceId)
+        .reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
+      return Math.max(0,net);
+    });
+    let legacyRemaining=Math.max(0,carPaid(car)-amount(car&&car.saleInitialPayment)-explicitPaid.reduce((sum,value)=>sum+value,0));
+    return schedule.map((entry,index)=>{
+      const total=amount(entry&&entry.amount);
+      const legacyPaid=Math.min(total,legacyRemaining);
+      legacyRemaining=Math.max(0,legacyRemaining-legacyPaid);
+      const paid=Math.min(total,legacyPaid+explicitPaid[index]);
+      return {index:index+1,amount:total,paid,remaining:Math.max(0,total-paid),dueDate:String(entry&&entry.dueDate||"")};
+    });
+  }
   function debtRemaining(debt) { return Math.max(0, amount(debt.totalAmount) - amount(debt.paidAmount)); }
   function isSoldCar(car) {
     const soldStatuses = ["كاش","خالص الثمن","متبقي","تقسيط","مباع"];
@@ -1356,7 +1377,7 @@
     const allIn=flowSum(periodTransactions,"inflow");
     const allOut=flowSum(periodTransactions,"outflow");
     const collectionMovements=periodTransactions.filter(tx=>
-      tx.category==="car_collection" || (tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment"].includes(tx.source_type))
+      tx.category==="car_collection" || (tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment","car_installment","car_balance"].includes(tx.source_type))
     );
     const purchaseMovements=periodTransactions.filter(tx=>
       tx.category==="car_purchase" || (tx.category==="reversal"&&tx.source_type==="car_purchase")
@@ -1746,7 +1767,7 @@
     const cards=rows.slice(0,100).map(t=>{
       const car=state.cars.find(c=>String(c.id)===String(t.car_id||""));
       const sign=t.direction==="inflow"?"+":"−";
-      return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(transactionCategoryLabel(t.category))+'</div><div class="data-card-sub">'+dateText(t.transaction_date)+' · '+esc(t.person_name||"بدون اسم")+'</div></div>'+badge(t.direction==="inflow"?"وارد":"منصرف",t.direction==="inflow"?"ok":"warn")+'</div><div class="data-card-grid"><div class="data-cell"><span>القيمة</span><strong class="'+(t.direction==="inflow"?"positive":"negative")+'">'+sign+money(t.amount)+'</strong></div><div class="data-cell"><span>طريقة الدفع</span><strong>'+esc(paymentMethodLabel(t.payment_method))+'</strong></div><div class="data-cell"><span>السيارة</span><strong>'+esc(car?car.model:(t.car_id||"—"))+'</strong></div><div class="data-cell"><span>المرجع</span><strong>'+esc(t.reference||"—")+'</strong></div></div>'+(t.is_legacy?'<p class="panel-note">رصيد مرحّل من السجلات السابقة؛ تاريخ الدفعة الأصلي غير متاح.</p>':"")+'<div class="card-actions"><button class="btn btn-outline btn-small" data-action="print-financial-receipt" data-id="' + esc(t.id) + '">طباعة إيصال</button>'+(!t.reversal_of&&!financialTransactions.some(row=>String(row.reversal_of||"")===String(t.id))?'<button class="btn btn-danger btn-small" data-action="reverse-financial-transaction" data-id="'+esc(t.id)+'">عكس الحركة بسبب موثّق</button>':(t.reversal_of?badge("قيد عكسي","warn"):""))+'</div></article>';
+      return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(t.source_type==="car_installment"?"تحصيل قسط من عميل":(t.source_type==="car_balance"?"تحصيل باقي ثمن السيارة":transactionCategoryLabel(t.category)))+'</div><div class="data-card-sub">'+dateText(t.transaction_date)+' · '+esc(t.person_name||"بدون اسم")+'</div></div>'+badge(t.direction==="inflow"?"وارد":"منصرف",t.direction==="inflow"?"ok":"warn")+'</div><div class="data-card-grid"><div class="data-cell"><span>القيمة</span><strong class="'+(t.direction==="inflow"?"positive":"negative")+'">'+sign+money(t.amount)+'</strong></div><div class="data-cell"><span>طريقة الدفع</span><strong>'+esc(paymentMethodLabel(t.payment_method))+'</strong></div><div class="data-cell"><span>السيارة</span><strong>'+esc(car?car.model:(t.car_id||"—"))+'</strong></div><div class="data-cell"><span>المرجع</span><strong>'+esc(t.reference||"—")+'</strong></div></div>'+(t.description?'<p class="panel-note">'+esc(t.description)+'</p>':"")+(t.is_legacy?'<p class="panel-note">رصيد مرحّل من السجلات السابقة؛ تاريخ الدفعة الأصلي غير متاح.</p>':"")+'<div class="card-actions"><button class="btn btn-outline btn-small" data-action="print-financial-receipt" data-id="' + esc(t.id) + '">طباعة إيصال</button>'+(!t.reversal_of&&!financialTransactions.some(row=>String(row.reversal_of||"")===String(t.id))?'<button class="btn btn-danger btn-small" data-action="reverse-financial-transaction" data-id="'+esc(t.id)+'">عكس الحركة بسبب موثّق</button>':(t.reversal_of?badge("قيد عكسي","warn"):""))+'</div></article>';
     }).join("");
     return heading("دفتر الحركة والخزينة","دفتر موحد للمقبوضات والمدفوعات مع الاحتفاظ بالأثر التاريخي.",'<button class="btn btn-primary btn-small" data-action="add-financial-transaction">+ تسجيل حركة</button>')+
       '<div class="kpi-grid">'+kpi("الوارد خلال الشهر",money(inflow),"من أول الشهر","green")+kpi("المنصرف خلال الشهر",money(outflow),"من أول الشهر","red")+kpi("صافي الحركة",money(inflow-outflow),"الوارد ناقص المنصرف",inflow>=outflow?"blue":"red")+kpi("عدد الحركات",monthRows.length,"حركة خلال الشهر","gold")+'</div>'+
@@ -1845,17 +1866,12 @@
         }else if(carRemaining(car)>0)withoutDue.push({car,amount:carRemaining(car)});
         return;
       }
-      let paidForSchedule=Math.max(0,carPaid(car)-amount(car.saleInitialPayment));
-      schedule.forEach((entry,index)=>{
-        const installmentAmount=amount(entry&&entry.amount);
-        const allocated=Math.min(installmentAmount,paidForSchedule);
-        paidForSchedule=Math.max(0,paidForSchedule-allocated);
-        const remaining=Math.max(0,installmentAmount-allocated);
-        const dueDate=String(entry&&entry.dueDate||"");
+      installmentPaymentBreakdown(car).forEach(row=>{
+        const remaining=row.remaining,dueDate=row.dueDate;
         if(remaining<=0)return;
-        if(!dueDate){withoutDue.push({car,amount:remaining,index:index+1});return;}
+        if(!dueDate){withoutDue.push({car,amount:remaining,index:row.index});return;}
         const days=Math.round((new Date(dueDate+"T00:00:00")-new Date(now+"T00:00:00"))/86400000);
-        carDue.push({id:car.id,kind:"car",partyName:car.customer||"عميل غير محدد",description:(car.model||"سيارة")+" · الدفعة "+(index+1),dueDate,totalAmount:installmentAmount,paidAmount:allocated,remaining,phone:car.phone,days});
+        carDue.push({id:car.id,kind:"car",partyName:car.customer||"عميل غير محدد",description:(car.model||"سيارة")+" · القسط "+row.index,dueDate,totalAmount:row.amount,paidAmount:row.paid,remaining,phone:car.phone,days});
       });
     });
     const due=debtDue.concat(carDue).sort((a,b)=>a.days-b.days);
@@ -2267,21 +2283,15 @@
     const totalRemaining=cars.reduce((sum,car)=>sum+carRemaining(car),0);
     let remainingInstallmentCount=0;
     const scheduleCards=cars.map(car=>{
-      let paidForSchedule=Math.max(0,carPaid(car)-amount(car.saleInitialPayment));
-      const rows=car.installments.map((entry,index)=>{
-        const installmentAmount=amount(entry&&entry.amount);
-        const paid=Math.min(installmentAmount,paidForSchedule);
-        paidForSchedule=Math.max(0,paidForSchedule-paid);
-        const remaining=Math.max(0,installmentAmount-paid);
-        const dueDate=String(entry&&entry.dueDate||"");
-        const isLate=remaining>0&&dueDate&&dueDate<today();
-        return {index:index+1,amount:installmentAmount,paid,remaining,dueDate,isLate};
+      const rows=installmentPaymentBreakdown(car).map(row=>{
+        const isLate=row.remaining>0&&row.dueDate&&row.dueDate<today();
+        return Object.assign({},row,{isLate});
       });
       const openRows=rows.filter(row=>row.remaining>0);
       remainingInstallmentCount+=openRows.length;
       const lateRows=openRows.filter(row=>row.isLate);
       const scheduleRemaining=rows.reduce((sum,row)=>sum+row.remaining,0);
-      return '<article class="data-card installment-group-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(car.model||"سيارة")+'</div><div class="data-card-sub">العميل: '+esc(car.customer||"غير محدد")+' · '+(car.phone?'هاتف '+esc(car.phone):'لا يوجد هاتف مسجل')+'</div></div>'+badge(openRows.length+' دفعة متبقية',lateRows.length?'warn':(openRows.length?'gold':'ok'))+'</div><div class="data-card-grid"><div class="data-cell"><span>سعر البيع</span><strong>'+money(car.salePrice)+'</strong></div><div class="data-cell"><span>إجمالي المسدد</span><strong class="positive">'+money(carPaid(car))+'</strong></div><div class="data-cell"><span>متبقي السيارة</span><strong class="negative">'+money(carRemaining(car))+'</strong></div><div class="data-cell"><span>دفعات متأخرة</span><strong class="'+(lateRows.length?'negative':'positive')+'">'+lateRows.length+'</strong></div></div><div class="installment-schedule-list">'+rows.map(row=>'<div class="installment-schedule-item"><div><strong>الدفعة '+row.index+'</strong><small>'+(row.dueDate?'الاستحقاق '+dateText(row.dueDate):'بدون تاريخ استحقاق')+'</small></div><div class="installment-schedule-values"><strong>'+money(row.amount)+'</strong><span class="'+(row.remaining>0?'negative':'positive')+'">'+(row.remaining>0?'متبقي '+money(row.remaining):'تم السداد')+'</span></div>'+badge(row.remaining<=0?'مسدد':(row.isLate?'متأخر':'قادم'),row.remaining<=0?'ok':(row.isLate?'warn':'gold'))+'</div>').join("")+'</div><div class="summary-line"><span>المتبقي حسب جدول الدفعات</span><strong class="'+(scheduleRemaining>0?'negative':'positive')+'">'+money(scheduleRemaining)+'</strong></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit-car-sale" data-id="'+esc(car.id)+'">فتح السيارة وتسجيل دفعة</button></div></article>';
+      return '<article class="data-card installment-group-card"><div class="data-card-head"><div><div class="data-card-title">'+esc(car.model||"سيارة")+'</div><div class="data-card-sub">العميل: '+esc(car.customer||"غير محدد")+' · '+(car.phone?'هاتف '+esc(car.phone):'لا يوجد هاتف مسجل')+'</div></div>'+badge(openRows.length+' دفعة متبقية',lateRows.length?'warn':(openRows.length?'gold':'ok'))+'</div><div class="data-card-grid"><div class="data-cell"><span>سعر البيع</span><strong>'+money(car.salePrice)+'</strong></div><div class="data-cell"><span>إجمالي المسدد</span><strong class="positive">'+money(carPaid(car))+'</strong></div><div class="data-cell"><span>متبقي السيارة</span><strong class="negative">'+money(carRemaining(car))+'</strong></div><div class="data-cell"><span>دفعات متأخرة</span><strong class="'+(lateRows.length?'negative':'positive')+'">'+lateRows.length+'</strong></div></div><div class="installment-schedule-list">'+rows.map(row=>'<div class="installment-schedule-item"><div><strong>الدفعة '+row.index+'</strong><small>'+(row.dueDate?'الاستحقاق '+dateText(row.dueDate):'بدون تاريخ استحقاق')+'</small></div><div class="installment-schedule-values"><strong>'+money(row.amount)+'</strong><span class="'+(row.remaining>0?'negative':'positive')+'">'+(row.remaining>0?(row.paid>0?'مدفوع جزئيًا · متبقي '+money(row.remaining):'متبقي '+money(row.remaining)):'تم السداد')+'</span></div>'+badge(row.remaining<=0?'مسدد':(row.paid>0?'مدفوع جزئيًا':(row.isLate?'متأخر':'قادم')),row.remaining<=0?'ok':(row.paid>0?'gold':(row.isLate?'warn':'gold')))+'</div>').join("")+'</div><div class="summary-line"><span>المتبقي حسب جدول الدفعات</span><strong class="'+(scheduleRemaining>0?'negative':'positive')+'">'+money(scheduleRemaining)+'</strong></div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="edit-car-sale" data-id="'+esc(car.id)+'">فتح السيارة وتسجيل دفعة</button></div></article>';
     }).join("");
     return '<div class="kpi-grid">'+kpi("سيارات بالتقسيط",cars.length,"لها دفعات غير مسددة","")+kpi("إجمالي المتبقي بالأقساط",money(totalRemaining),"من سجل بيع السيارات","red")+kpi("إجمالي الدفعات المتبقية",remainingInstallmentCount,"يشمل الدفعات المسددة وغير المسددة","")+'</div>'+(scheduleCards?'<div class="data-list">'+scheduleCards+'</div>':empty(query?"لا توجد سيارات بالتقسيط مطابقة للبحث.":"لا توجد أقساط سيارات مفتوحة حالياً."));
   }
@@ -2853,6 +2863,45 @@
     });
   }
 
+  function updateFinancialTransactionFields(resetAmount=false) {
+    if(editingCollection!=="financialTransactions")return;
+    const host=$("editorFields");if(!host)return;
+    const read=name=>host.querySelector('[name="'+name+'"]');
+    const category=String(read("category")&&read("category").value||"");
+    const collectionType=String(read("collection_type")&&read("collection_type").value||"");
+    const carSelect=read("car_id"),installmentSelect=read("installment_index"),amountInput=read("amount"),methodSelect=read("payment_method");
+    const show=(name,visible)=>{const field=read(name),wrapper=field&&field.closest("label");if(wrapper)wrapper.hidden=!visible;};
+    show("collection_type",category==="تحصيل من عميل");
+    show("car_id",["تحصيل من عميل","سداد ثمن شراء سيارة","سداد تجهيز سيارة"].includes(category));
+    show("installment_index",category==="تحصيل من عميل"&&collectionType==="دفع كاش");
+    show("payment_method",!(category==="تحصيل من عميل"&&collectionType==="دفع كاش"));
+    if(category==="تحصيل من عميل"&&collectionType==="دفع كاش"&&methodSelect)methodSelect.value="نقداً";
+    if(!carSelect||!installmentSelect)return;
+    let cars=state.cars||[];
+    if(category==="تحصيل من عميل"){
+      if(collectionType==="دفع كاش")cars=cars.filter(car=>isSoldCar(car)&&Array.isArray(car.installments)&&car.installments.length>0&&carRemaining(car)>0&&installmentPaymentBreakdown(car).some(row=>row.remaining>0));
+      else if(collectionType==="متبقي / تكملة ثمن شراء سيارة")cars=cars.filter(car=>isSoldCar(car)&&(!Array.isArray(car.installments)||car.installments.length===0)&&carRemaining(car)>0);
+      else cars=[];
+    }
+    const previousCar=carSelect.value;
+    carSelect.innerHTML='<option value="">— اختر السيارة —</option>'+cars.map(car=>'<option value="'+esc(car.id)+'">'+esc(car.model||"سيارة")+' · '+esc(car.chassis||"بدون رقم شاسيه")+' · المتبقي '+money(carRemaining(car))+'</option>').join("");
+    carSelect.value=cars.some(car=>String(car.id)===String(previousCar))?previousCar:"";
+    const car=cars.find(item=>String(item.id)===String(carSelect.value));
+    const openInstallments=car&&collectionType==="دفع كاش"?installmentPaymentBreakdown(car).filter(row=>row.remaining>0):[];
+    const previousInstallment=installmentSelect.value;
+    installmentSelect.innerHTML='<option value="">— اختر القسط —</option>'+openInstallments.map(row=>'<option value="'+row.index+'">القسط '+row.index+' · المتبقي '+money(row.remaining)+'</option>').join("");
+    installmentSelect.value=openInstallments.some(row=>String(row.index)===String(previousInstallment))?previousInstallment:"";
+    if(resetAmount&&amountInput){
+      if(collectionType==="دفع كاش"){
+        const selected=openInstallments.find(row=>String(row.index)===String(installmentSelect.value));
+        amountInput.value=selected?selected.remaining.toFixed(2):"";
+      }else if(collectionType==="متبقي / تكملة ثمن شراء سيارة"&&car)amountInput.value=carRemaining(car).toFixed(2);
+      else amountInput.value="";
+    }
+    const person=read("person_name");
+    if(car&&person&&(!person.value||resetAmount))person.value=car.customer||"";
+  }
+
   function updateCarSalePreview(){
     const host=$("carSaleCalcPreview"),fields=$("editorFields");
     if(!host||!fields||!(editingCollection==="cars"||editingCollection==="carSale"))return;
@@ -2862,7 +2911,7 @@
     const status=String(read("status")&&read("status").value||"");
     const carId=editingId?String(editingId):"";
     const otherPaid=financialTransactions.filter(tx=>String(tx.car_id||"")===carId&&tx.source_type!=="car_sale_payment"&&
-      (tx.category==="car_collection"||(tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment"].includes(tx.source_type)))
+      (tx.category==="car_collection"||(tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment","car_installment","car_balance"].includes(tx.source_type)))
     ).reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
     const totalPaid=Math.max(0,otherPaid)+first;
     const remaining=Math.max(0,sale-totalPaid);
@@ -2935,6 +2984,7 @@
       return '<label class="' + cls + '"' + (field.showWhen?' data-show-field="' + esc(field.showWhen.field) + '"' + (field.showWhen.values?' data-show-values="' + esc(JSON.stringify(field.showWhen.values)) + '"':' data-show-value="' + esc(field.showWhen.value) + '"'):"") + '>' + esc(field.label) + control + '</label>';
     }).join("") + (collection==="cars" ? '<div id="carSaleCalcPreview" class="dashboard-info-strip full section-gap" aria-live="polite"></div>' : "");
     updateConditionalEditorFields();
+    if(collection==="financialTransactions")updateFinancialTransactionFields(false);
     if(collection==="cars"||collection==="carSale") updateCarSalePreview();
     translateDOM($("editorDialog"));
     $("editorDialog").showModal();
@@ -3007,7 +3057,7 @@
       if(amount(saleData.salePrice)<=0){toast("أدخل إجمالي سعر البيع بشكل صحيح.","error");return;}
       if(amount(saleData.saleInitialPayment)>amount(saleData.salePrice)+0.0001){toast("الدفعة الأولى لا يمكن أن تتجاوز إجمالي سعر البيع.","error");return;}
       if(saleData.status==="متبقي"||saleData.status==="تقسيط"){
-        const otherPaid=financialTransactions.filter(tx=>String(tx.car_id||"")===String(selectedCar.id)&&tx.source_type!=="car_sale_payment"&&(tx.category==="car_collection"||(tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment"].includes(tx.source_type)))).reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
+        const otherPaid=financialTransactions.filter(tx=>String(tx.car_id||"")===String(selectedCar.id)&&tx.source_type!=="car_sale_payment"&&(tx.category==="car_collection"||(tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment","car_installment","car_balance"].includes(tx.source_type)))).reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
         const remaining=Math.max(0,amount(saleData.salePrice)-Math.max(0,otherPaid)-amount(saleData.saleInitialPayment));
         const frequency=saleData.installmentFrequency||"شهري";const interval=frequency==="ربع سنوي"?3:(frequency==="نصف سنوي"?6:1);const totalMonths=Math.floor(amount(saleData.installmentDurationMonths))||(Math.floor(amount(saleData.installmentYears))*12+Math.floor(amount(saleData.installmentMonths)));const count=["متبقي","تقسيط"].includes(saleData.status)?Math.ceil(totalMonths/interval):0;saleData.installmentCount=count;
         const installments=Array.isArray(saleData.installments)?saleData.installments:[];
@@ -3051,9 +3101,29 @@
         toast("اختر السيارة المرتبطة بهذه الحركة.", "error");
         return;
       }
-      if(data.category==="تحصيل من عميل" && car && (amount(car.salePrice)<=0 || carPaid(car)+amountValue>amount(car.salePrice)+0.0001)){
-        toast("التحصيل يتجاوز المتبقي من سعر بيع السيارة أو أن السيارة لم يُحدد لها سعر بيع.", "error");
-        return;
+      let sourceType=definition.source_type,sourceId=car?String(car.id):null;
+      let movementDescription=data.description||data.category;
+      let paymentMethod=dbPaymentMethod(data.payment_method);
+      if(data.category==="تحصيل من عميل"){
+        if(!data.collection_type){toast("اختر نوع التحصيل أولاً.", "error");return;}
+        if(!car){toast("اختر السيارة المرتبطة بالتحصيل.", "error");return;}
+        if(data.collection_type==="دفع كاش"){
+          const installmentNumber=Number(data.installment_index);
+          const installment=installmentPaymentBreakdown(car).find(row=>row.index===installmentNumber);
+          if(!Array.isArray(car.installments)||!installment||installment.remaining<=0){toast("اختر قسطًا عليه مبلغ مستحق.", "error");return;}
+          if(amountValue>Math.min(installment.remaining,carRemaining(car))+0.0001){toast("المبلغ أكبر من المتبقي في هذا القسط أو من إجمالي ثمن السيارة.", "error");return;}
+          sourceType="car_installment";
+          sourceId=String(car.id)+":installment:"+installmentNumber;
+          movementDescription=data.description||("تحصيل القسط رقم "+installmentNumber+" من "+String(car.model||"السيارة"));
+          paymentMethod="cash";
+        }else if(data.collection_type==="متبقي / تكملة ثمن شراء سيارة"){
+          if(Array.isArray(car.installments)&&car.installments.length>0){toast("هذه السيارة مباعة بالتقسيط؛ اختر تحصيل قسط من قائمة الأقساط.", "error");return;}
+          const remaining=carRemaining(car);
+          if(remaining<=0||amountValue>remaining+0.0001){toast("المبلغ يتجاوز باقي ثمن السيارة أو أن السيارة مسددة بالكامل.", "error");return;}
+          sourceType="car_balance";
+          sourceId=String(car.id);
+          movementDescription=data.description||("تحصيل باقي ثمن السيارة "+String(car.model||""));
+        }else{toast("نوع التحصيل غير صحيح.", "error");return;}
       }
       if(data.category==="سداد ثمن شراء سيارة" && car){
         const reversed=new Set(financialTransactions.filter(tx=>tx.reversal_of).map(tx=>String(tx.reversal_of)));
@@ -3068,12 +3138,12 @@
       try{
         const result=await insertFinancialTransaction({
           transaction_date:data.date,direction:definition.direction,category:definition.category,
-          payment_method:dbPaymentMethod(data.payment_method),amount:amountValue,
+          payment_method:paymentMethod,amount:amountValue,
           car_id:car?String(car.id):null,
           person_name:data.person_name || (car?car.customer||"": ""),
-          description:data.description || data.category,
+          description:movementDescription,
           reference:data.reference || null,
-          source_type:definition.source_type,source_id:car?String(car.id):null,is_legacy:false
+          source_type:sourceType,source_id:sourceId,is_legacy:false
         });
         $("editorDialog").close();
         editingCollection=null;editingId=null;
@@ -3105,7 +3175,7 @@
       data.saleDate=data.saleDate||data.date||today();
       const carId=String(data.id||editingId||"");
       const otherPaid=financialTransactions.filter(tx=>String(tx.car_id||"")===carId&&tx.source_type!=="car_sale_payment"&&
-        (tx.category==="car_collection"||(tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment"].includes(tx.source_type)))
+        (tx.category==="car_collection"||(tx.category==="reversal"&&["car","car_collection","car_cash","car_sale_payment","car_installment","car_balance"].includes(tx.source_type)))
       ).reduce((sum,tx)=>sum+(tx.direction==="inflow"?amount(tx.amount):-amount(tx.amount)),0);
       if(["كاش","خالص الثمن"].includes(data.status) && Math.max(0,otherPaid)+amount(data.saleInitialPayment)<amount(data.salePrice)-0.0001) data.status="متبقي";
     }
@@ -3507,6 +3577,20 @@
   });
   $("editorFields").addEventListener("change",event=>{
     if(event.target.name==="category"||event.target.name==="status")updateConditionalEditorFields();
+    if(editingCollection==="financialTransactions"&&["category","collection_type","car_id","installment_index"].includes(event.target.name)){
+      const fields=$("editorFields");
+      if(event.target.name==="category"){
+        const type=fields.querySelector('[name="collection_type"]'),car=fields.querySelector('[name="car_id"]'),installment=fields.querySelector('[name="installment_index"]'),amountField=fields.querySelector('[name="amount"]');
+        if(type)type.value="";if(car)car.value="";if(installment)installment.value="";if(amountField)amountField.value="";
+      }else if(event.target.name==="collection_type"){
+        const car=fields.querySelector('[name="car_id"]'),installment=fields.querySelector('[name="installment_index"]'),amountField=fields.querySelector('[name="amount"]');
+        if(car)car.value="";if(installment)installment.value="";if(amountField)amountField.value="";
+      }else if(event.target.name==="car_id"){
+        const installment=fields.querySelector('[name="installment_index"]'),amountField=fields.querySelector('[name="amount"]');
+        if(installment)installment.value="";if(amountField)amountField.value="";
+      }
+      updateFinancialTransactionFields(event.target.name==="installment_index"||event.target.name==="car_id");
+    }
     if(["installmentCount","installmentDurationMonths","installmentFrequency"].includes(event.target.name)){
       const fields=$("editorFields");const status=(fields.querySelector('[name="status"]')||{}).value||"";const months=Number((fields.querySelector('[name="installmentDurationMonths"]')||{}).value||0);const frequency=(fields.querySelector('[name="installmentFrequency"]')||{}).value||"شهري";const interval=frequency==="ربع سنوي"?3:(frequency==="نصف سنوي"?6:1);const count=["متبقي","تقسيط"].includes(status)?Math.max(0,Math.min(120,Math.ceil(months/interval))):0;
       const host=fields.querySelector(".installment-field-wrap:not([hidden]) .installment-editor");
