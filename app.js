@@ -896,7 +896,11 @@
     ).reduce((sum,tx)=>sum+amount(tx.amount),0);
   }
   function carSellerRemaining(car) {
-    return Math.max(0,amount(car&&car.purchasePrice)-carSellerPaid(car&&car.id));
+    if(!car)return 0;
+    const paid=carSellerPaid(car.id);
+    // Do not infer a historical payable for older purchases whose paid amount was never recorded.
+    if(!car.sellerPayablesEnabled&&paid<=0)return 0;
+    return Math.max(0,amount(car.purchasePrice)-paid);
   }
   function customerGroups() {
     const map=new Map();
@@ -3108,6 +3112,7 @@
       if(amount(data.purchaseInitialPayment)>amount(data.purchasePrice)+0.0001){toast("المبلغ المدفوع للبائع وقت العقد لا يمكن أن يتجاوز إجمالي سعر الشراء.","error");return;}
       data.salePrice=0;data.saleInitialPayment=0;data.salePaymentMethod="نقداً";data.saleDate="";
       data.status="قيد البيع";data.customer="";data.phone="";data.nextDueDate="";
+      data.sellerPayablesEnabled=true;
       data.sellerConditions=data.sellerConditions||"المفتاح الإسبير، شهادة المخالفات، وتوكيل البيع.";
     }
     const originalDate = recordDate(originalRecord);
