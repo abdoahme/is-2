@@ -934,8 +934,17 @@
     const partner=String(car&&car.partnerName||"").trim(),contribution=amount(car&&car.partnerContribution),sharePercent=amount(car&&car.partnerSharePercent);
     return partner&&contribution>0?[{partner,contribution,sharePercent:Math.max(0,sharePercent)}]:[];
   }
+  function carLedgerExpenses(carId) {
+    const reversed=new Set(financialTransactions.filter(tx=>tx.reversal_of).map(tx=>String(tx.reversal_of)));
+    return financialTransactions.filter(tx=>
+      String(tx.car_id||"")===String(carId) &&
+      tx.category==="car_prep" && tx.source_type==="car_prep" &&
+      !reversed.has(String(tx.id))
+    ).reduce((sum,tx)=>sum+(tx.direction==="outflow"?amount(tx.amount):-amount(tx.amount)),0);
+  }
   function carProfitDetails(car) {
-    const cost=amount(car.purchasePrice)+amount(car.prepCost),profit=amount(car.salePrice)-cost,allocations=carPartnerAllocations(car);
+    const commission=amount(car.prepCost),vehicleExpenses=carLedgerExpenses(car.id);
+    const cost=amount(car.purchasePrice)+commission+vehicleExpenses,profit=amount(car.salePrice)-cost,allocations=carPartnerAllocations(car);
     // With one outside partner, the agreed percentage is their share of the
     // realized vehicle profit; the showroom automatically receives the remainder.
     // Keep the existing capital-return calculation for multiple partners.
@@ -943,7 +952,7 @@
     const expected=allocations.map(x=>Object.assign({},x,{expectedProfit:singlePartner?Math.max(0,profit)*x.sharePercent/100:x.contribution*x.sharePercent/100}));
     const total=expected.reduce((s,x)=>s+x.expectedProfit,0),factor=isSoldCar(car)&&profit>0?Math.min(1,profit/Math.max(total,0.000001)):0;
     const partnerProfits=expected.map(x=>Object.assign({},x,{profit:x.expectedProfit*factor})),partnerProfit=partnerProfits.reduce((s,x)=>s+x.profit,0);
-    return {cost,profit,sharePercent:singlePartner?allocations[0].sharePercent:0,partnerProfit,partnerProfits,showroomProfit:isSoldCar(car)?profit-partnerProfit:0,showPartner:allocations.length>0,allocations,inferred:false};
+    return {cost,commission,vehicleExpenses,profit,sharePercent:singlePartner?allocations[0].sharePercent:0,partnerProfit,partnerProfits,showroomProfit:isSoldCar(car)?profit-partnerProfit:0,showPartner:allocations.length>0,allocations,inferred:false};
   }
   function showroomCapitalSummary() {
     const opening=amount(state.appSettings&&state.appSettings.showroomCapitalOpening);let committed=0,earned=0,profit=0;
@@ -1276,13 +1285,13 @@
   function empty(label) { return '<div class="empty-state">' + esc(label) + '</div>'; }
   function carCard(c) {
     const remaining = carRemaining(c);
-    const cost = amount(c.purchasePrice) + amount(c.prepCost);
+    const vehicleExpenses=carLedgerExpenses(c.id),cost=amount(c.purchasePrice)+amount(c.prepCost)+vehicleExpenses;
     const allocations=carPartnerAllocations(c);
     const shareInfo=allocations.length?allocations.map(x=>'<div class="data-cell"><span>الشريك · '+esc(x.partner)+'</span><strong class="positive">'+money(x.contribution)+' · عائد '+esc(x.sharePercent)+'%</strong></div>').join(''):'<div class="data-cell"><span>التمويل</span><strong>رأس مال المعرض</strong></div>';
     const sold=isSoldCar(c);
     const editAction=sold?"edit-car-sale":"edit-car-purchase";
     const sellerPaid=carSellerPaid(c.id),sellerRemaining=carSellerRemaining(c);
-    return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">' + esc(c.model || "سيارة بدون اسم") + '</div><div class="data-card-sub">شراء: ' + dateText(c.date) + (sold?' · بيع: '+dateText(c.saleDate):' · متاحة للبيع') + '</div></div>' + badge(sold?(c.status||"مباعة"):"متاحة للبيع",sold?"ok":"gold") + '</div><div class="data-card-grid"><div class="data-cell"><span>سعر الشراء</span><strong>' + money(c.purchasePrice) + '</strong></div><div class="data-cell"><span>عمولة سيارة</span><strong>' + money(c.prepCost) + '</strong></div>'+(sold?'<div class="data-cell"><span>سعر البيع</span><strong>'+money(c.salePrice)+'</strong></div><div class="data-cell"><span>العميل</span><strong>'+esc(c.customer||"—")+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carPaid(c))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="'+(remaining>0?"negative":"positive")+'">'+money(remaining)+'</strong></div>':'')+(c.brokerName?'<div class="data-cell"><span>اسم السمسار</span><strong>'+esc(c.brokerName)+'</strong></div>':'')+(c.brokerPhone?'<div class="data-cell"><span>رقم تليفون السمسار</span><strong>'+esc(c.brokerPhone)+'</strong></div>':'')+(c.sellerName?'<div class="data-cell"><span>اسم البائع</span><strong>'+esc(c.sellerName)+'</strong></div>':'')+(c.sellerPhone?'<div class="data-cell"><span>رقم تليفون البائع</span><strong>'+esc(c.sellerPhone)+'</strong></div>':'')+(c.sellerAddress?'<div class="data-cell"><span>عنوان البائع</span><strong>'+esc(c.sellerAddress)+'</strong></div>':'')+
+    return '<article class="data-card"><div class="data-card-head"><div><div class="data-card-title">' + esc(c.model || "سيارة بدون اسم") + '</div><div class="data-card-sub">شراء: ' + dateText(c.date) + (sold?' · بيع: '+dateText(c.saleDate):' · متاحة للبيع') + '</div></div>' + badge(sold?(c.status||"مباعة"):"متاحة للبيع",sold?"ok":"gold") + '</div><div class="data-card-grid"><div class="data-cell"><span>سعر الشراء</span><strong>' + money(c.purchasePrice) + '</strong></div><div class="data-cell"><span>عمولة سيارة</span><strong>' + money(c.prepCost) + '</strong></div><div class="data-cell"><span>مصروفات السيارة من دفتر الحركة</span><strong>' + money(vehicleExpenses) + '</strong></div><div class="data-cell"><span>إجمالي تكلفة السيارة</span><strong>' + money(cost) + '</strong></div>'+(sold?'<div class="data-cell"><span>سعر البيع</span><strong>'+money(c.salePrice)+'</strong></div><div class="data-cell"><span>العميل</span><strong>'+esc(c.customer||"—")+'</strong></div><div class="data-cell"><span>المدفوع</span><strong class="positive">'+money(carPaid(c))+'</strong></div><div class="data-cell"><span>المتبقي</span><strong class="'+(remaining>0?"negative":"positive")+'">'+money(remaining)+'</strong></div>':'')+(c.brokerName?'<div class="data-cell"><span>اسم السمسار</span><strong>'+esc(c.brokerName)+'</strong></div>':'')+(c.brokerPhone?'<div class="data-cell"><span>رقم تليفون السمسار</span><strong>'+esc(c.brokerPhone)+'</strong></div>':'')+(c.sellerName?'<div class="data-cell"><span>اسم البائع</span><strong>'+esc(c.sellerName)+'</strong></div>':'')+(c.sellerPhone?'<div class="data-cell"><span>رقم تليفون البائع</span><strong>'+esc(c.sellerPhone)+'</strong></div>':'')+(c.sellerAddress?'<div class="data-cell"><span>عنوان البائع</span><strong>'+esc(c.sellerAddress)+'</strong></div>':'')+
       '<div class="data-cell"><span>إجمالي مستحق البائع</span><strong>'+money(c.purchasePrice)+'</strong></div><div class="data-cell"><span>المدفوع للبائع</span><strong class="positive">'+money(sellerPaid)+'</strong></div><div class="data-cell"><span>المتبقي للبائع</span><strong class="'+(sellerRemaining>0?"negative":"positive")+'">'+money(sellerRemaining)+'</strong></div>'+
       (c.sellerDueDate?'<div class="data-cell"><span>موعد استحقاق باقي الثمن</span><strong>'+dateText(c.sellerDueDate)+'</strong></div>':'')+
       (c.sellerConditions?'<div class="data-cell"><span>شروط صرف المتبقي</span><strong>'+esc(c.sellerConditions)+'</strong></div>':'')+shareInfo+'</div><div class="card-actions"><button class="btn btn-outline btn-small" data-action="'+editAction+'" data-id="' + esc(c.id) + '">'+(sold?"تعديل بيانات البيع":"تعديل بيانات الشراء")+'</button>'+(sellerRemaining>0?'<button class="btn btn-primary btn-small" data-action="pay-seller" data-id="'+esc(c.id)+'">تسجيل دفعة للبائع</button>':'')+'<button class="btn btn-danger btn-small" data-action="delete" data-collection="cars" data-id="' + esc(c.id) + '">حذف</button></div></article>';
